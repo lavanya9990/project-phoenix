@@ -1,0 +1,11 @@
+backend/.env
+backend/.venv/
+backend/**/__pycache__/
+backend/.pytest_cache/
+backend/leads.json
+backend/leads.corrupt-*.json
+backend/.leads.json.*.tmp
+
+frontend/.env.local
+frontend/.next/
+frontend/node_modules/

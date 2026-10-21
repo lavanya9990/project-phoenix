@@ -63,7 +63,7 @@ FAQ = {
 
 
 def build_business_info() -> str:
-    """Build the authoritative business context supplied to OpenAI."""
+    """Build the authoritative business context supplied to the LLM."""
     return "\n".join(
         [
             f"Business name: {BUSINESS_NAME}",

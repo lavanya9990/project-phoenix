@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { API_URL } from "@/lib/api";
 
 type Message = {
   role: "user" | "bot";
@@ -72,16 +74,17 @@ export default function Home() {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [selectedLanguage, setSelectedLanguage] = useState("en-IN");
   const [voiceError, setVoiceError] = useState("");
+  // Issued by the backend on the first reply; keeps each visitor's booking separate.
+  const sessionId = useRef<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function loadWelcomeMessage() {
       try {
-        const response = await fetch(
-          "http://127.0.0.1:8000/business-config",
-          { signal: controller.signal }
-        );
+        const response = await fetch(`${API_URL}/business-config`, {
+          signal: controller.signal,
+        });
 
         if (!response.ok) {
           throw new Error("Backend request failed");
@@ -192,13 +195,14 @@ export default function Home() {
     setVoiceError("");
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/chat", {
+      const response = await fetch(`${API_URL}/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           message: text,
+          session_id: sessionId.current,
         }),
       });
 
@@ -206,7 +210,8 @@ export default function Home() {
         throw new Error("Backend request failed");
       }
 
-      const data: { reply: string } = await response.json();
+      const data: { reply: string; session_id: string } = await response.json();
+      sessionId.current = data.session_id;
 
       const botMessage: Message = {
         role: "bot",
@@ -242,18 +247,18 @@ export default function Home() {
       <div className="w-full max-w-3xl bg-white rounded-2xl shadow-lg flex flex-col overflow-hidden">
         <div className="bg-black text-white p-5 flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold">AI Voice Receptionist Demo</h1>
+            <h1 className="text-2xl font-bold">Phoenix AI Customer Agent</h1>
             <p className="text-sm text-gray-300">
               Speak or type to ask questions and book appointments
             </p>
           </div>
 
-          <a
+          <Link
             href="/leads"
             className="bg-white text-black px-4 py-2 rounded-xl text-sm font-medium hover:bg-gray-200"
           >
             View Leads
-          </a>
+          </Link>
         </div>
 
         <div className="p-4 border-b space-y-4">

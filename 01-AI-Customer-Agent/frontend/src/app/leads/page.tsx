@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { API_URL } from "@/lib/api";
 
 type Lead = {
     name: string;
@@ -15,37 +16,41 @@ type LeadsResponse = {
     leads: Lead[];
 };
 
+async function fetchLeads(): Promise<LeadsResponse> {
+    const response = await fetch(`${API_URL}/leads`);
+
+    if (!response.ok) {
+        throw new Error("Failed to fetch leads");
+    }
+
+    return response.json();
+}
+
 export default function LeadsPage() {
     const [leads, setLeads] = useState<Lead[]>([]);
     const [count, setCount] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState("");
 
-    async function fetchLeads() {
-        try {
-            setIsLoading(true);
-            setError("");
+    const loadLeads = useCallback(() => {
+        fetchLeads()
+            .then((data) => {
+                setLeads(data.leads);
+                setCount(data.count);
+                setError("");
+            })
+            .catch(() => {
+                setError("Could not load leads. Please check if backend is running.");
+            })
+            .finally(() => setIsLoading(false));
+    }, []);
 
-            const response = await fetch("http://127.0.0.1:8000/leads");
-
-            if (!response.ok) {
-                throw new Error("Failed to fetch leads");
-            }
-
-            const data: LeadsResponse = await response.json();
-
-            setLeads(data.leads);
-            setCount(data.count);
-        } catch (error) {
-            setError("Could not load leads. Please check if backend is running.");
-        } finally {
-            setIsLoading(false);
-        }
+    function refreshLeads() {
+        setIsLoading(true);
+        loadLeads();
     }
 
-    useEffect(() => {
-        fetchLeads();
-    }, []);
+    useEffect(loadLeads, [loadLeads]);
 
     return (
         <main className="min-h-screen bg-gray-100 p-6">
@@ -62,7 +67,7 @@ export default function LeadsPage() {
                         </div>
 
                         <button
-                            onClick={fetchLeads}
+                            onClick={refreshLeads}
                             className="bg-black text-white px-5 py-3 rounded-xl font-medium hover:bg-gray-800"
                         >
                             Refresh
