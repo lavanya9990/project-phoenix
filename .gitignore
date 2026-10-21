@@ -1,6 +1,32 @@
+# Secrets
 .env
+.env.local
+.env.*.local
+
+# Python
 .venv/
-node_modules/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# Local data (may contain personal information)
 leads.json
+leads.json.lock
+.leads.json.*.tmp
+leads.corrupt-*.json
+*.db
+*.sqlite
+*.sqlite3
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
