@@ -42,7 +42,9 @@ class GroqSettings:
             stt_model=os.getenv(
                 "GROQ_STT_MODEL", "whisper-large-v3-turbo"
             ).strip(),
-            chat_model=os.getenv("GROQ_CHAT_MODEL", "").strip(),
+            chat_model=os.getenv(
+                "GROQ_CHAT_MODEL", "llama-3.3-70b-versatile"
+            ).strip(),
             tts_model=os.getenv(
                 "GROQ_TTS_MODEL", "canopylabs/orpheus-v1-english"
             ).strip(),

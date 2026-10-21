@@ -1,4 +1,4 @@
-# Phoenix AI Voice Receptionist
+# Phoenix Project 2: AI Voice Receptionist
 
 Standalone FastAPI foundation for a Twilio Programmable Voice receptionist using
 bidirectional Media Streams and Groq speech, chat, and text-to-speech APIs.
@@ -104,6 +104,7 @@ webhook and WebSocket handshake must have a valid `X-Twilio-Signature`.
 ## Tests
 
 ```powershell
+cd backend
 pytest -q
 ```
 
