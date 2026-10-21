@@ -1,3 +1,82 @@
-import Link from "next/link";import {API,Lead} from "@/lib/api";
-async function data(){try{const r=await fetch(API+"/api/dashboard/stats",{cache:"no-store"});return r.ok?r.json():null}catch{return null}}
-export default async function Dashboard(){const s=await data();const cards=[["Total leads",s?.total_leads],["Hot",s?.hot_leads],["Warm",s?.warm_leads],["Cold",s?.cold_leads],["Pending follow-ups",s?.pending_follow_ups],["Workflow failures",s?.failed_workflows]];return <><div className="row"><div><h1>Lead command center</h1><p className="sub">Live qualification and workflow health</p></div><Link className="button" href="/leads/new">Add lead</Link></div><div className="cards">{cards.map(([x,n])=><div className="card" key={x}><span>{x}</span><b>{n??"—"}</b></div>)}</div><div className="panel"><h2>Recent leads</h2>{!s?<p className="error">Backend unavailable. Start FastAPI on port 8000.</p>:s.recent_leads.length===0?<p className="muted">No leads yet.</p>:<table><tbody>{s.recent_leads.map((l:Lead)=><tr key={l.id}><td><Link href={"/leads/"+l.id}>{l.full_name}</Link></td><td><span className={"badge "+l.lead_status}>{l.lead_status}</span></td><td>{l.lead_score}</td><td>{l.workflow_status}</td></tr>)}</tbody></table>}</div></>}
+import Link from "next/link";
+import { API, DashboardStats } from "@/lib/api";
+
+export const dynamic = "force-dynamic";
+
+async function loadStats(): Promise<DashboardStats | null> {
+  try {
+    const response = await fetch(`${API}/api/dashboard/stats`, { cache: "no-store" });
+    return response.ok ? response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+export default async function Dashboard() {
+  const stats = await loadStats();
+  const cards: [string, number | undefined][] = [
+    ["Total leads", stats?.total_leads],
+    ["Hot", stats?.hot_leads],
+    ["Warm", stats?.warm_leads],
+    ["Cold", stats?.cold_leads],
+    ["Pending follow-ups", stats?.pending_follow_ups],
+    ["Workflow failures", stats?.failed_workflows],
+  ];
+
+  return (
+    <>
+      <div className="row">
+        <div>
+          <h1>Lead command center</h1>
+          <p className="sub">Live qualification and workflow health</p>
+        </div>
+        <Link className="button" href="/leads/new">
+          Add lead
+        </Link>
+      </div>
+
+      <div className="cards">
+        {cards.map(([label, value]) => (
+          <div className="card" key={label}>
+            <span>{label}</span>
+            <b>{value ?? "—"}</b>
+          </div>
+        ))}
+      </div>
+
+      <div className="panel">
+        <h2>Recent leads</h2>
+        {!stats ? (
+          <p className="error">Backend unavailable. Start FastAPI on port 8000.</p>
+        ) : stats.recent_leads.length === 0 ? (
+          <p className="muted">No leads yet.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Score</th>
+                <th>Workflow</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stats.recent_leads.map((lead) => (
+                <tr key={lead.id}>
+                  <td>
+                    <Link href={`/leads/${lead.id}`}>{lead.full_name}</Link>
+                  </td>
+                  <td>
+                    <span className={`badge ${lead.lead_status ?? ""}`}>{lead.lead_status}</span>
+                  </td>
+                  <td>{lead.lead_score}</td>
+                  <td>{lead.workflow_status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}

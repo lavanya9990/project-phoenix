@@ -6,7 +6,9 @@ A full-stack lead qualification system. FastAPI persists enquiries, Groq returns
 
 Next.js form -> FastAPI -> SQLite -> Groq -> n8n webhook -> dashboard.
 
-The lead is saved before external calls. Groq or n8n errors never delete it. Without a Groq key, deterministic local demo scoring is used. Without an n8n URL, workflow status is skipped.
+The lead is saved before any external call, so Groq or n8n errors can never lose it. Without a Groq key, deterministic rule-based scoring is used. If Groq is configured but fails, the same rule-based scoring is used, the workflow still runs, and the reason is stored in `error_message`. Without an n8n URL, the workflow status is `skipped`.
+
+Stack: FastAPI, SQLAlchemy 2, Pydantic 2, Groq, n8n, Next.js 16 / React 19.
 
 ## Setup
 
@@ -61,6 +63,8 @@ Endpoints: GET /health; POST/GET /api/leads; GET/PATCH/DELETE /api/leads/{id}; G
     cd ..\frontend
     npm run lint
     npm run build
+
+The backend tests use a temporary SQLite database and ignore your local `.env`. Groq and n8n are disabled or replaced by fakes, so tests never call real services. They cover CRUD, filters, stats, validation, scoring, n8n success and failure, and the Groq-failure fallback.
 
 ## End-to-end test
 

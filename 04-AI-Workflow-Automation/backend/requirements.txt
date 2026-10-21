@@ -1,8 +1,10 @@
-fastapi
-uvicorn[standard]
-sqlalchemy
-pydantic[email]
-pydantic-settings
-httpx
-python-dotenv
-pytest
+fastapi==0.139.2
+uvicorn[standard]==0.51.0
+SQLAlchemy==2.0.51
+pydantic[email]==2.13.4
+pydantic-settings==2.14.2
+httpx==0.28.1
+python-dotenv==1.2.2
+
+# Development
+pytest>=8,<10
