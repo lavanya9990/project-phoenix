@@ -8,8 +8,9 @@ A series of applied AI projects, each a complete, working application with a Pyt
 | 02 | [AI Voice Receptionist](02-AI-Voice-Receptionist) | Phone receptionist: streams caller audio, transcribes it, replies with synthesized speech, captures appointments | FastAPI WebSockets, Twilio Media Streams, Groq STT/LLM/TTS |
 | 03 | [Multi-Agent Research Assistant](03-AI-Multi-Agent-Research-Assistant) | Five agents plan, search, analyze, fact-check and write a cited research report | LangGraph, Groq, Tavily, SQLite, Next.js 16 |
 | 04 | [AI Workflow Automation](04-AI-Workflow-Automation) | Qualifies sales leads with AI and triggers follow-up automation | FastAPI, SQLAlchemy, Groq, n8n, Next.js 16 |
-| 05 | Invoice Automation | *Planned* | |
-| 06 | Document AI | *Planned* | |
+| 05 | [RAG Knowledge Assistant](05-RAG-Knowledge-Assistant) | Answers learner questions from 811 lessons with cited sources, using hybrid search and a self-correcting agent | LangGraph, fastembed, pgvector / Supabase, BM25, Groq, Next.js 16 |
+| 06 | Invoice Automation | *Planned* | |
+| 07 | Document AI | *Planned* | |
 
 ## Shared conventions
 
@@ -29,7 +30,7 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 pytest
 uvicorn main:app --reload --port 8000        # projects 01 and 02
-uvicorn app.main:app --reload --port 8000    # projects 03 and 04
+uvicorn app.main:app --reload --port 8000    # projects 03, 04 and 05
 ```
 
 ```powershell

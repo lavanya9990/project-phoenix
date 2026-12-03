@@ -1,0 +1,237 @@
+---
+title: "SQL Window Functions Explained: OVER, PARTITION BY and Running Totals"
+description: "A beginner-friendly introduction to SQL window functions: how OVER() works, aggregates without collapsing rows, PARTITION BY, ORDER BY for running totals, window frames, and the ranking and offset functions."
+navTitle: "Window Functions"
+difficulty: advanced
+updatedAt: "2026-10-23"
+publishedAt: "2026-10-23"
+keywords: ["sql window functions", "over clause sql", "partition by", "running total sql", "window function vs group by", "sql analytic functions"]
+relatedLessons: ["sql/window-functions/row-number", "sql/window-functions/rank", "sql/window-functions/partition-by", "sql/window-functions/lag"]
+relatedLinks:
+  - title: "Advanced SQL interview questions"
+    href: "/interview/sql"
+---
+
+Window functions are one of the most powerful features in SQL, and one of the most asked-about in interviews. They let you calculate across a set of rows (a total, an average, a rank, the previous value) **while keeping every row** in the result.
+
+## The problem they solve
+
+With [GROUP BY](/sql/group-by), you get one row per group. You can see each department's average salary, but you lose the individual employees:
+
+```sql
+SELECT department, AVG(salary) AS avg_salary
+FROM employees
+GROUP BY department;
+```
+
+```output
+department  | avg_salary
+------------+-----------
+Engineering | 79500
+Marketing   | 46000
+Sales       | 56500
+```
+
+What if you want **each employee next to their department's average**? That is exactly what a window function does.
+
+## The OVER clause
+
+Add `OVER (...)` after an aggregate, and it stops collapsing rows. The empty `OVER ()` means "the window is every row":
+
+```sql
+SELECT name, department, salary,
+       SUM(salary) OVER () AS total_payroll
+FROM employees;
+```
+
+```output
+name  | department  | salary | total_payroll
+------+-------------+--------+--------------
+Asha  | Sales       | 52000  | 318000
+Ravi  | Engineering | 78000  | 318000
+Meera | Engineering | 81000  | 318000
+John  | Marketing   | 46000  | 318000
+Priya | Sales       | 61000  | 318000
+```
+
+Every row is still here, and each has the total next to it. That makes per-row calculations easy, such as each person's share of the payroll:
+
+```sql
+SELECT name, salary,
+       ROUND(100.0 * salary / SUM(salary) OVER (), 1) AS pct_of_payroll
+FROM employees
+ORDER BY salary DESC;
+```
+
+```output
+name  | salary | pct_of_payroll
+------+--------+---------------
+Meera | 81000  | 25.5
+Ravi  | 78000  | 24.5
+Priya | 61000  | 19.2
+Asha  | 52000  | 16.4
+John  | 46000  | 14.5
+```
+
+## PARTITION BY: a window per group
+
+`PARTITION BY` splits the rows into groups, and the function is calculated separately within each one, like `GROUP BY` without collapsing:
+
+```sql
+SELECT name, department, salary,
+       AVG(salary) OVER (PARTITION BY department) AS dept_avg
+FROM employees
+ORDER BY department, salary DESC;
+```
+
+```output
+name  | department  | salary | dept_avg
+------+-------------+--------+---------
+Meera | Engineering | 81000  | 79500
+Ravi  | Engineering | 78000  | 79500
+John  | Marketing   | 46000  | 46000
+Priya | Sales       | 61000  | 56500
+Asha  | Sales       | 52000  | 56500
+```
+
+More in [PARTITION BY](/sql/window-functions/partition-by).
+
+## ORDER BY inside OVER: running totals
+
+Adding `ORDER BY` inside `OVER` makes the window **grow row by row**: each row sees itself and every row before it. With `SUM`, that is a running total:
+
+```sql
+SELECT month, region, revenue,
+       SUM(revenue) OVER (PARTITION BY region ORDER BY month) AS running_total
+FROM monthly_sales
+ORDER BY region, month;
+```
+
+```output
+month   | region | revenue | running_total
+--------+--------+---------+--------------
+2026-01 | North  | 120     | 120
+2026-02 | North  | 150     | 270
+2026-03 | North  | 110     | 380
+2026-04 | North  | 170     | 550
+2026-01 | South  | 90      | 90
+2026-02 | South  | 90      | 180
+2026-03 | South  | 130     | 310
+2026-04 | South  | 125     | 435
+```
+
+The running total restarts for each region because of `PARTITION BY region`.
+
+## Window frames: rolling calculations
+
+You can control exactly which rows the window contains with a **frame**. A rolling three-month total:
+
+```sql
+SELECT region, month, revenue,
+       SUM(revenue) OVER (
+         PARTITION BY region
+         ORDER BY month
+         ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+       ) AS rolling_3
+FROM monthly_sales
+ORDER BY region, month;
+```
+
+```output
+region | month   | revenue | rolling_3
+-------+---------+---------+----------
+North  | 2026-01 | 120     | 120
+North  | 2026-02 | 150     | 270
+North  | 2026-03 | 110     | 380
+North  | 2026-04 | 170     | 430
+South  | 2026-01 | 90      | 90
+South  | 2026-02 | 90      | 180
+South  | 2026-03 | 130     | 310
+South  | 2026-04 | 125     | 345
+```
+
+In April, North's window holds February, March and April: 150 + 110 + 170 = 430. Rolling averages, used to smooth noisy data, work the same way with `AVG`.
+
+## The full syntax
+
+```sql
+function(...) OVER (
+  PARTITION BY columns      -- optional: separate windows per group
+  ORDER BY columns          -- optional: order within each window
+  ROWS BETWEEN ... AND ...  -- optional: which rows the window includes
+)
+```
+
+## Types of window functions
+
+| Type | Functions | Lesson |
+| ---- | --------- | ------ |
+| Aggregate | `SUM`, `AVG`, `COUNT`, `MIN`, `MAX` | this one |
+| Ranking | `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE` | [ROW_NUMBER](/sql/window-functions/row-number), [RANK](/sql/window-functions/rank), [DENSE_RANK](/sql/window-functions/dense-rank) |
+| Offset | `LAG`, `LEAD`, `FIRST_VALUE`, `LAST_VALUE` | [LAG](/sql/window-functions/lag), [LEAD](/sql/window-functions/lead) |
+
+## Where window functions can be used
+
+Window functions are calculated **after** `WHERE`, `GROUP BY` and `HAVING`, just before `ORDER BY`. So you can use them in `SELECT` and `ORDER BY`, but **not** in `WHERE`. To filter on a window result (such as "rank = 1"), wrap the query in a subquery or [CTE](/sql/cte), as you will see in the next lessons.
+
+Window functions are supported by PostgreSQL, SQL Server, Oracle, SQLite 3.25+, and MySQL 8.0+.
+
+## Common mistakes
+
+<Mistake title="Filtering on a window function in WHERE">
+`WHERE ROW_NUMBER() OVER (...) = 1` is an error. Compute it in a subquery or CTE, then filter in the outer query.
+</Mistake>
+
+<Mistake title="Forgetting ORDER BY for running totals">
+`SUM(x) OVER (PARTITION BY g)` gives the group total on every row. You need `ORDER BY` inside `OVER` to make it cumulative.
+</Mistake>
+
+<Mistake title="Confusing the inner and outer ORDER BY">
+`ORDER BY` inside `OVER` controls the calculation; the query's final `ORDER BY` controls how rows are displayed. They are independent.
+</Mistake>
+
+## Practice
+
+<Exercise id="sql-window-functions-1">
+
+For each employee, show their name, department, salary, and how much **more or less** they earn than their department's average, in a column called `vs_dept_avg`.
+
+<Hint>
+`salary - AVG(salary) OVER (PARTITION BY department)`.
+</Hint>
+
+<Solution>
+
+```sql
+SELECT name, department, salary,
+       salary - AVG(salary) OVER (PARTITION BY department) AS vs_dept_avg
+FROM employees
+ORDER BY department, salary DESC;
+```
+
+```output
+name  | department  | salary | vs_dept_avg
+------+-------------+--------+------------
+Meera | Engineering | 81000  | 1500
+Ravi  | Engineering | 78000  | -1500
+John  | Marketing   | 46000  | 0
+Priya | Sales       | 61000  | 4500
+Asha  | Sales       | 52000  | -4500
+```
+
+With `GROUP BY` you would need a subquery and a join to get the same result.
+
+</Solution>
+
+</Exercise>
+
+## Key takeaway
+
+<KeyTakeaway>
+
+- A window function calculates across related rows **without collapsing them**.
+- `OVER ()` uses all rows; `PARTITION BY` creates a window per group.
+- `ORDER BY` inside `OVER` makes running calculations; frames (`ROWS BETWEEN`) make rolling ones.
+- Window functions cannot go in `WHERE`; filter on them in an outer query.
+
+</KeyTakeaway>

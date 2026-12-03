@@ -1,0 +1,289 @@
+---
+title: "Python Functions: def, Parameters and return Explained Simply"
+description: "Learn how to write Python functions with def. Understand parameters, arguments, return values, default values, keyword arguments and scope, with clear examples and exercises."
+navTitle: "Functions"
+difficulty: beginner
+updatedAt: "2026-10-22"
+publishedAt: "2026-10-22"
+keywords: ["python functions", "python def", "python return", "python function parameters", "python default arguments", "python function examples"]
+relatedLessons: ["python/loops", "python/lists", "python/variables", "python/data-types"]
+relatedLinks:
+  - title: "Practice: Python functions exercises"
+    href: "/practice/python-functions"
+  - title: "Python interview questions"
+    href: "/interview/python"
+---
+
+A **function** is a named block of code that does one job. You write it once and then **call** it whenever you need that job done. You have already used functions that come with Python, like `print()`, `len()` and `max()`. In this lesson you will write your own.
+
+## Why use functions?
+
+- **Avoid repetition**: write the logic once, use it many times.
+- **Readability**: `calculate_tax(price)` explains itself; ten lines of maths do not.
+- **Easier fixes**: if the logic has a bug, you fix it in one place.
+- **Testing**: small functions are easy to check on their own.
+
+## Defining and calling a function
+
+```python
+def greet():
+    print("Hello!")
+    print("Welcome to Laviyx Learn.")
+
+greet()
+greet()
+```
+
+```output
+Hello!
+Welcome to Laviyx Learn.
+Hello!
+Welcome to Laviyx Learn.
+```
+
+- `def` starts a **function definition**.
+- `greet` is the function's name (use snake_case, like variables).
+- The parentheses `()` hold the inputs; this function has none.
+- The colon and the indented block are the **function body**.
+
+Defining a function does not run it. The code inside only runs when you **call** it with `greet()`.
+
+## Parameters and arguments
+
+Functions become useful when they accept input. A **parameter** is a variable listed in the definition. An **argument** is the actual value you pass in when calling:
+
+```python
+def greet(name):          # name is a parameter
+    print(f"Hello, {name}!")
+
+greet("Asha")             # "Asha" is an argument
+greet("Ravi")
+```
+
+```output
+Hello, Asha!
+Hello, Ravi!
+```
+
+A function can take several parameters, separated by commas:
+
+```python
+def describe(name, city):
+    print(f"{name} lives in {city}.")
+
+describe("Meera", "Pune")
+```
+
+```output
+Meera lives in Pune.
+```
+
+## Returning a value
+
+`print()` only *shows* a value on screen. Usually you want a function to **give a value back** so the rest of your program can use it. That is what `return` does:
+
+```python
+def add_tax(price, rate):
+    return price + price * rate
+
+total = add_tax(200, 0.18)
+print(total)
+print(add_tax(50, 0.05) * 2)
+```
+
+```output
+236.0
+105.0
+```
+
+When Python reaches `return`, the function stops immediately and the value replaces the function call. `add_tax(200, 0.18)` *becomes* `236.0`.
+
+<Note title="print vs return">
+A function without a `return` statement still returns something: the special value `None`. If you write `result = greet("Asha")`, the greeting is printed, but `result` is `None`. Use `return` whenever the caller needs the answer.
+</Note>
+
+A function can return early, for example to handle special cases first:
+
+```python
+def grade(score):
+    if score >= 90:
+        return "A"
+    if score >= 75:
+        return "B"
+    if score >= 60:
+        return "C"
+    return "Needs improvement"
+
+print(grade(95), grade(80), grade(40))
+```
+
+```output
+A B Needs improvement
+```
+
+## Default parameter values
+
+Give a parameter a default value with `=`. Callers can then leave it out:
+
+```python
+def add_tax(price, rate=0.18):
+    return round(price + price * rate, 2)
+
+print(add_tax(100))         # uses the default rate
+print(add_tax(100, 0.05))   # overrides it
+```
+
+```output
+118.0
+105.0
+```
+
+Parameters with defaults must come **after** parameters without defaults.
+
+## Keyword arguments
+
+You can name arguments when you call a function. Then their order does not matter, and the call becomes easier to read:
+
+```python
+def book_ticket(name, seat, meal="veg"):
+    print(f"{name}: seat {seat}, {meal} meal")
+
+book_ticket("Asha", "12A")
+book_ticket(seat="3C", name="John", meal="non-veg")
+```
+
+```output
+Asha: seat 12A, veg meal
+John: seat 3C, non-veg meal
+```
+
+<InArticleAd />
+
+## Scope: variables inside functions
+
+Variables created inside a function are **local**: they exist only while the function runs and cannot be seen outside it.
+
+```python
+def calculate():
+    result = 10 * 5
+    return result
+
+value = calculate()
+print(value)
+print(result)   # error
+```
+
+```output
+50
+NameError: name 'result' is not defined
+```
+
+This is a good thing. It means each function is self-contained, and a variable named `total` in one function will never clash with a `total` somewhere else. To get information *out* of a function, `return` it.
+
+## Documenting a function with a docstring
+
+A string on the first line of the body is a **docstring**. It describes what the function does, and tools like editors and `help()` display it:
+
+```python
+def average(numbers):
+    """Return the average of a list of numbers."""
+    return sum(numbers) / len(numbers)
+
+print(average([4, 8, 9]))
+```
+
+```output
+7.0
+```
+
+## Common mistakes
+
+<Mistake title="Forgetting the parentheses when calling">
+`greet` on its own refers to the function but does not run it. Write `greet()` to call it.
+</Mistake>
+
+<Mistake title="Printing instead of returning">
+```python
+def square(n):
+    print(n * n)
+
+total = square(4) + 1
+```
+
+`square(4)` prints `16` but returns `None`, so `None + 1` raises a `TypeError`. If you need the value, `return n * n`.
+</Mistake>
+
+<Mistake title="Code after return never runs">
+```python
+def check(age):
+    return age >= 18
+    print("Checked!")   # unreachable
+```
+
+`return` ends the function immediately, so the `print` line is never reached.
+</Mistake>
+
+<Mistake title="Using a list as a default value">
+`def add_item(item, items=[]):` creates the list **once**, when the function is defined, and every call shares it. Use `items=None` and create a new list inside: `if items is None: items = []`.
+</Mistake>
+
+## Practice
+
+<Exercise id="python-functions-1">
+
+Write a function `is_even(number)` that **returns** `True` if the number is even and `False` otherwise. Then write a second function `count_evens(numbers)` that uses `is_even` to return **how many** even numbers are in a list.
+
+Test it with:
+
+```python
+print(is_even(10))
+print(count_evens([1, 2, 3, 4, 10, 15]))
+```
+
+<Hint>
+A number is even when `number % 2 == 0`. That comparison already gives `True` or `False`, so you can return it directly. In `count_evens`, loop over the list and add 1 to a counter whenever `is_even` returns `True`.
+</Hint>
+
+<Solution>
+
+```python
+def is_even(number):
+    """Return True if number is even."""
+    return number % 2 == 0
+
+
+def count_evens(numbers):
+    """Return how many even numbers the list contains."""
+    count = 0
+    for n in numbers:
+        if is_even(n):
+            count += 1
+    return count
+
+
+print(is_even(10))
+print(count_evens([1, 2, 3, 4, 10, 15]))
+```
+
+```output
+True
+3
+```
+
+The even numbers in the list are 2, 4 and 10. Notice how `count_evens` reads almost like English because `is_even` has a clear name.
+
+</Solution>
+
+</Exercise>
+
+## Key takeaway
+
+<KeyTakeaway>
+
+- Define a function with `def name(parameters):` and an indented body; run it by calling `name(arguments)`.
+- **Parameters** are the names in the definition; **arguments** are the values you pass in.
+- `return` sends a value back and ends the function. Without it, a function returns `None`.
+- Default values and keyword arguments make functions flexible and calls readable.
+- Variables inside a function are local to that function.
+
+</KeyTakeaway>

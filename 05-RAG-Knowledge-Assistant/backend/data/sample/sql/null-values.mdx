@@ -1,0 +1,227 @@
+---
+title: "SQL NULL Values: IS NULL, IS NOT NULL, COALESCE Explained"
+description: "Understand NULL in SQL: what it means, why = NULL never works, how to filter with IS NULL and IS NOT NULL, how NULL affects NOT, aggregates and calculations, and how to replace it with COALESCE."
+navTitle: "NULL Values"
+updatedAt: "2026-10-23"
+publishedAt: "2026-10-23"
+keywords: ["sql null", "is null", "is not null", "coalesce", "null in sql", "sql null comparison", "three valued logic"]
+relatedLessons: ["sql/where", "sql/and-or-not", "sql/count", "sql/joins/left-join"]
+---
+
+Sometimes a value is missing: an employee has not given an email, a customer has no phone number, an order has not shipped yet. SQL represents "no value" with a special marker called `NULL`. It behaves differently from every other value, and misunderstanding it causes some of the most common SQL bugs.
+
+## The example table
+
+| id | name  | department  | manager_id | email             |
+| -- | ----- | ----------- | ---------- | ----------------- |
+| 1  | Asha  | Sales       | 5          | asha@company.com  |
+| 2  | Ravi  | Engineering | 3          | ravi@company.com  |
+| 3  | Meera | Engineering | NULL       | meera@company.com |
+| 4  | John  | Marketing   | 5          | NULL              |
+| 5  | Priya | Sales       | NULL       | priya@company.com |
+
+## What NULL means
+
+`NULL` means **unknown or missing**. It is not zero, not an empty string `''`, and not the word "NULL". A salary of `0` means "paid nothing"; a salary of `NULL` means "we don't know".
+
+## You cannot compare NULL with =
+
+Try finding employees with no manager the obvious way:
+
+```sql
+SELECT name
+FROM employees
+WHERE manager_id = NULL;
+```
+
+```output
+name
+----
+(0 rows)
+```
+
+No rows, even though two employees have no manager. The reason: comparing anything with an unknown value gives an **unknown** result, not true. "Is an unknown number equal to an unknown number?" Nobody knows, so SQL answers `NULL`, and `WHERE` only keeps rows where the condition is **true**.
+
+## IS NULL and IS NOT NULL
+
+SQL has special operators for missing values:
+
+```sql
+SELECT name, manager_id
+FROM employees
+WHERE manager_id IS NULL;
+```
+
+```output
+name  | manager_id
+------+-----------
+Meera | NULL
+Priya | NULL
+```
+
+```sql
+SELECT name, email
+FROM employees
+WHERE email IS NOT NULL;
+```
+
+```output
+name  | email
+------+------------------
+Asha  | asha@company.com
+Ravi  | ravi@company.com
+Meera | meera@company.com
+Priya | priya@company.com
+```
+
+## Three-valued logic: the NOT trap
+
+Because conditions can be true, false, **or unknown**, SQL uses *three-valued logic*. This creates a surprise. Who does **not** report to manager 5?
+
+```sql
+SELECT name
+FROM employees
+WHERE manager_id <> 5;
+```
+
+```output
+name
+----
+Ravi
+```
+
+Only Ravi! Meera and Priya have no manager, so they clearly do not report to manager 5, but `NULL <> 5` is unknown, so they are dropped. To include them, say so explicitly:
+
+```sql
+SELECT name
+FROM employees
+WHERE manager_id <> 5 OR manager_id IS NULL;
+```
+
+```output
+name
+-----
+Ravi
+Meera
+Priya
+```
+
+<Warning>
+Any time you filter with `<>`, `NOT IN` or `NOT LIKE` on a column that can be `NULL`, ask yourself whether the `NULL` rows should be included. They will be silently excluded unless you add `OR column IS NULL`.
+</Warning>
+
+## NULL in calculations
+
+Any arithmetic or text operation with `NULL` produces `NULL`:
+
+| Expression | Result |
+| ---------- | ------ |
+| `5 + NULL` | `NULL` |
+| `NULL * 0` | `NULL` |
+| `'Hi ' \|\| NULL` | `NULL` (in most databases) |
+
+## NULL in aggregate functions
+
+Aggregate functions **skip** `NULL`s, except `COUNT(*)`, which counts rows:
+
+```sql
+SELECT COUNT(*) AS all_rows,
+       COUNT(email) AS with_email
+FROM employees;
+```
+
+```output
+all_rows | with_email
+---------+-----------
+5        | 4
+```
+
+`SUM`, `AVG`, `MIN` and `MAX` also ignore `NULL`s. That means `AVG(bonus)` is the average of the employees who *have* a bonus, not of everyone.
+
+## Replace NULL with COALESCE
+
+`COALESCE(a, b, c, ...)` returns the **first value that is not NULL**. It is the standard way to show a default:
+
+```sql
+SELECT name,
+       COALESCE(email, 'not provided') AS email
+FROM employees;
+```
+
+```output
+name  | email
+------+------------------
+Asha  | asha@company.com
+Ravi  | ravi@company.com
+Meera | meera@company.com
+John  | not provided
+Priya | priya@company.com
+```
+
+`COALESCE` works in every major database. You will also see vendor-specific versions: `IFNULL` (MySQL, SQLite), `ISNULL` (SQL Server), `NVL` (Oracle).
+
+The opposite function, `NULLIF(a, b)`, returns `NULL` when `a` equals `b`. A common use is avoiding division by zero: `total / NULLIF(count, 0)`.
+
+## NULL and sorting, grouping, DISTINCT
+
+- `GROUP BY` and `DISTINCT` treat all `NULL`s as one group.
+- In `ORDER BY`, `NULL`s go first or last depending on the database (see [ORDER BY](/sql/order-by)).
+- A `UNIQUE` column usually allows several `NULL`s, because unknown values are not considered equal (SQL Server is an exception).
+
+## Common mistakes
+
+<Mistake title="Writing = NULL or <> NULL">
+These are never true. Use `IS NULL` and `IS NOT NULL`.
+</Mistake>
+
+<Mistake title="Confusing NULL with an empty string or zero">
+`''` and `0` are real values. `WHERE email IS NULL` does not find rows where email is `''`. If your data contains both, check for both: `WHERE email IS NULL OR email = ''`.
+</Mistake>
+
+<Mistake title="Forgetting NULLs when using NOT IN">
+If the list inside `NOT IN (...)` contains a `NULL`, the whole condition becomes unknown and **no rows** are returned. This is explained in [IN](/sql/in).
+</Mistake>
+
+## Practice
+
+<Exercise id="sql-null-values-1">
+
+Write a query that lists the **name** and **city** of employees who are **missing an email or a manager** (or both), sorted by name.
+
+<Hint>
+Use `IS NULL` twice, joined with `OR`.
+</Hint>
+
+<Solution>
+
+```sql
+SELECT name, city
+FROM employees
+WHERE email IS NULL OR manager_id IS NULL
+ORDER BY name;
+```
+
+```output
+name  | city
+------+-------
+John  | Mumbai
+Meera | Pune
+Priya | Delhi
+```
+
+John has no email; Meera and Priya have no manager.
+
+</Solution>
+
+</Exercise>
+
+## Key takeaway
+
+<KeyTakeaway>
+
+- `NULL` means unknown or missing. It is not `0` and not `''`.
+- Comparisons with `NULL` are unknown, so use `IS NULL` / `IS NOT NULL`.
+- `NOT`, `<>` and `NOT IN` silently drop `NULL` rows unless you include them explicitly.
+- Aggregates skip `NULL`s (except `COUNT(*)`); `COALESCE` replaces them with a default.
+
+</KeyTakeaway>

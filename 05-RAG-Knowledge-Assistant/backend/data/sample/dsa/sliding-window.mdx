@@ -1,0 +1,180 @@
+---
+title: "Sliding Window Technique Explained (Fixed and Variable Size)"
+description: "Learn the sliding window technique for arrays and strings: fixed-size windows like maximum sum of k items, and variable-size windows like the longest substring without repeating characters."
+navTitle: "Sliding Window"
+difficulty: beginner
+updatedAt: "2026-10-24"
+publishedAt: "2026-10-24"
+keywords: ["sliding window", "sliding window technique", "maximum sum subarray of size k", "longest substring without repeating characters", "minimum window", "sliding window python"]
+relatedLessons: ["dsa/two-pointers", "dsa/prefix-sums", "dsa/hash-tables"]
+---
+
+A **window** is a contiguous range of a list or string, from index `left` to `right`. The **sliding window** technique moves that range along the input, updating a running answer as items **enter** on the right and **leave** on the left, instead of recomputing everything for each range.
+
+## Fixed-size window: best sum of k items
+
+*Find the largest sum of any k consecutive numbers.*
+
+Recomputing every window from scratch is O(n·k). Sliding is O(n): when the window moves one step, add the new item and subtract the one that left.
+
+```python
+def max_sum_k(nums, k):
+    window = sum(nums[:k])            # first window
+    best = window
+    for right in range(k, len(nums)):
+        window += nums[right] - nums[right - k]   # slide by one
+        best = max(best, window)
+    return best
+
+daily_sales = [2, 1, 5, 1, 3, 2, 8, 1]
+print(max_sum_k(daily_sales, 3))
+```
+
+```output
+13
+```
+
+The best 3-day stretch is 3 + 2 + 8 = 13.
+
+## Variable-size window: longest substring without repeats
+
+*Find the length of the longest substring with no repeated characters.*
+
+Grow the window by moving `right`. When the new character is already inside the window, shrink from the `left` until it is not:
+
+```python
+def longest_unique(s):
+    in_window = set()
+    left = best = 0
+    for right, ch in enumerate(s):
+        while ch in in_window:          # shrink until ch is gone
+            in_window.remove(s[left])
+            left += 1
+        in_window.add(ch)
+        best = max(best, right - left + 1)
+    return best
+
+for s in ["abcabcbb", "bbbbb", "pwwkew", ""]:
+    print(repr(s), longest_unique(s))
+```
+
+```output
+'abcabcbb' 3
+'bbbbb' 1
+'pwwkew' 3
+'' 0
+```
+
+Although there is a `while` inside the `for`, each character is added once and removed at most once, so the total work is **O(n)**.
+
+## Smallest window with a sum of at least a target
+
+*Find the length of the shortest contiguous range whose sum is at least `target` (all numbers positive).*
+
+Expand right until the sum is big enough, then shrink from the left as far as possible while it stays big enough:
+
+```python
+def min_window_sum(nums, target):
+    left = total = 0
+    best = float("inf")
+    for right, x in enumerate(nums):
+        total += x
+        while total >= target:
+            best = min(best, right - left + 1)
+            total -= nums[left]
+            left += 1
+    return 0 if best == float("inf") else best
+
+print(min_window_sum([2, 3, 1, 2, 4, 3], 7))
+print(min_window_sum([1, 1, 1], 10))
+```
+
+```output
+2
+0
+```
+
+`[4, 3]` is the shortest range reaching 7.
+
+<Note>
+This shrinking rule needs **non-negative** numbers: adding an item must never make the sum smaller. With negative numbers, use [prefix sums](/dsa/prefix-sums) with a hash map instead.
+</Note>
+
+## The general template
+
+```python
+def sliding_window(items):
+    left = 0
+    state = ...                      # what the window currently holds
+    for right in range(len(items)):
+        add items[right] to state
+        while the window is invalid:
+            remove items[left] from state
+            left += 1
+        update the answer using the window [left, right]
+```
+
+That block is pseudocode, not runnable Python. The problem decides what "state" is (a sum, a set, a counter) and what "invalid" means.
+
+## Common mistakes
+
+<Mistake title="Forgetting to remove the item leaving the window">
+In a fixed window, adding `nums[right]` without subtracting `nums[right - k]` turns it into a running total of everything so far.
+</Mistake>
+
+<Mistake title="Off-by-one window length">
+The window from `left` to `right` inclusive has length `right - left + 1`, not `right - left`.
+</Mistake>
+
+## Practice
+
+<Exercise id="dsa-sliding-window-1">
+
+Write `max_vowels(s, k)` that returns the largest number of vowels (`aeiou`) in any substring of length `k`, in O(n).
+
+<Hint>
+Fixed-size window. Count vowels in the first `k` characters, then for each step add 1 if the entering character is a vowel and subtract 1 if the leaving one was.
+</Hint>
+
+<Solution>
+
+```python
+def max_vowels(s, k):
+    vowels = set("aeiou")
+    count = sum(ch in vowels for ch in s[:k])
+    best = count
+    for right in range(k, len(s)):
+        count += s[right] in vowels
+        count -= s[right - k] in vowels
+        best = max(best, count)
+    return best
+
+print(max_vowels("abciiidef", 3))
+print(max_vowels("leetcode", 3))
+print(max_vowels("rhythm", 2))
+```
+
+```output
+3
+2
+0
+```
+
+`True` and `False` count as 1 and 0 in Python, so `count += s[right] in vowels` adds 1 only for vowels.
+
+</Solution>
+
+</Exercise>
+
+## Key takeaway
+
+<KeyTakeaway>
+
+- A sliding window keeps a running answer for a contiguous range and updates it as items enter and leave.
+- **Fixed** windows move one step at a time; **variable** windows grow on the right and shrink on the left.
+- Each item enters and leaves once, so the whole scan is O(n).
+- Shrinking-by-sum windows require non-negative numbers.
+
+</KeyTakeaway>
+
+Next: precomputing sums so any range can be answered in O(1), [Prefix Sums](/dsa/prefix-sums).

@@ -1,0 +1,304 @@
+---
+title: "SQL LEFT JOIN Explained Simply (With Diagrams and Examples)"
+description: "Learn SQL LEFT JOIN with clear diagrams and examples. Keep every row from the left table, understand NULLs in the result, find rows with no match, and avoid the WHERE-clause trap."
+navTitle: "LEFT JOIN"
+difficulty: intermediate
+updatedAt: "2026-10-22"
+publishedAt: "2026-10-22"
+keywords: ["sql left join", "left outer join", "left join example", "left join vs inner join", "left join null", "find rows with no match sql"]
+relatedLessons: ["sql/joins/inner-join", "sql/group-by", "sql/where", "sql/select"]
+relatedLinks:
+  - title: "Practice: SQL JOIN exercises"
+    href: "/practice/sql-joins"
+  - title: "SQL JOIN interview questions"
+    href: "/interview/sql"
+faqs:
+  - question: "Is LEFT JOIN the same as LEFT OUTER JOIN?"
+    answer: "Yes. OUTER is optional. LEFT JOIN and LEFT OUTER JOIN return exactly the same result in every major database."
+  - question: "Can a LEFT JOIN return more rows than the left table has?"
+    answer: "Yes. If a left row matches several rows in the right table, it appears once per match, so the result can have more rows than the left table."
+  - question: "What is the difference between LEFT JOIN and RIGHT JOIN?"
+    answer: "They are mirror images. A LEFT JOIN keeps every row from the table written first; a RIGHT JOIN keeps every row from the table written second. Any RIGHT JOIN can be rewritten as a LEFT JOIN by swapping the table order."
+---
+
+An [INNER JOIN](/sql/joins/inner-join) only keeps rows that match in both tables. That is often too strict. What if you want a list of **all** customers, and their orders *if they have any*? That is the job of `LEFT JOIN`.
+
+<JoinDiagram type="left" left="customers" right="orders" />
+
+A `LEFT JOIN` returns **every row from the left table**, plus the matching rows from the right table. When there is no match, the right table's columns are filled with `NULL`.
+
+## The example tables
+
+We use the same tables as the INNER JOIN lesson.
+
+**customers** (the *left* table in our examples)
+
+| customer_id | name  | city    |
+| ----------- | ----- | ------- |
+| 1           | Asha  | Mumbai  |
+| 2           | Ravi  | Delhi   |
+| 3           | Meera | Pune    |
+| 4           | John  | Chennai |
+
+**orders** (the *right* table)
+
+| order_id | customer_id | amount |
+| -------- | ----------- | ------ |
+| 101      | 1           | 250    |
+| 102      | 1           | 120    |
+| 103      | 2           | 560    |
+| 104      | 5           | 90     |
+
+## LEFT JOIN syntax
+
+```sql
+SELECT columns
+FROM left_table
+LEFT JOIN right_table
+  ON left_table.column = right_table.column;
+```
+
+"Left" simply means **the table written first**, the one after `FROM`. `LEFT OUTER JOIN` is exactly the same thing; the word `OUTER` is optional.
+
+## Your first LEFT JOIN
+
+```sql
+SELECT c.name, o.order_id, o.amount
+FROM customers c
+LEFT JOIN orders o
+  ON c.customer_id = o.customer_id
+ORDER BY c.customer_id, o.order_id;
+```
+
+```output
+name  | order_id | amount
+------+----------+-------
+Asha  | 101      | 250
+Asha  | 102      | 120
+Ravi  | 103      | 560
+Meera | NULL     | NULL
+John  | NULL     | NULL
+```
+
+Compare this with the INNER JOIN, which returned only three rows:
+
+| Customer | INNER JOIN | LEFT JOIN |
+| -------- | ---------- | --------- |
+| Asha | 2 rows | 2 rows |
+| Ravi | 1 row | 1 row |
+| Meera | removed | kept, order columns are `NULL` |
+| John | removed | kept, order columns are `NULL` |
+
+Order 104 still does not appear. It is in the *right* table and has no matching customer, and a `LEFT JOIN` only protects rows from the *left* table.
+
+<Note>
+How `NULL` is displayed depends on your tool. You might see `NULL`, `null`, `(null)`, or simply an empty cell. They all mean the same thing: no value.
+</Note>
+
+## Table order matters
+
+With an `INNER JOIN`, swapping the tables gives the same result. With a `LEFT JOIN`, it does **not**. Make `orders` the left table and the question changes to "every order, with its customer if one exists":
+
+```sql
+SELECT o.order_id, o.amount, c.name
+FROM orders o
+LEFT JOIN customers c
+  ON o.customer_id = c.customer_id
+ORDER BY o.order_id;
+```
+
+```output
+order_id | amount | name
+---------+--------+-----
+101      | 250    | Asha
+102      | 120    | Asha
+103      | 560    | Ravi
+104      | 90     | NULL
+```
+
+Now order 104 is kept and Meera and John are gone. Always ask yourself: *which table must not lose any rows?* That one goes on the left.
+
+## Find rows with no match
+
+One of the most useful LEFT JOIN patterns is finding things that are **missing**, such as customers who have never ordered. Join, then keep only the rows where the right side is `NULL`:
+
+```sql
+SELECT c.name, c.city
+FROM customers c
+LEFT JOIN orders o
+  ON c.customer_id = o.customer_id
+WHERE o.order_id IS NULL;
+```
+
+```output
+name  | city
+------+--------
+Meera | Pune
+John  | Chennai
+```
+
+This pattern is sometimes called an **anti-join**. It appears constantly in real work and in interviews ("find employees without a manager", "find products that never sold").
+
+<Tip>
+Test a column that can never be `NULL` in a real match, like the right table's primary key (`o.order_id`). If you test a column that can legitimately be empty, you might include rows that actually did match.
+</Tip>
+
+<InArticleAd />
+
+## Count including zero
+
+Combine `LEFT JOIN` with [GROUP BY](/sql/group-by) to build reports that include zeros:
+
+```sql
+SELECT c.name,
+       COUNT(o.order_id)         AS orders,
+       COALESCE(SUM(o.amount), 0) AS total_spent
+FROM customers c
+LEFT JOIN orders o ON c.customer_id = o.customer_id
+GROUP BY c.name
+ORDER BY total_spent DESC;
+```
+
+```output
+name  | orders | total_spent
+------+--------+------------
+Ravi  | 1      | 560
+Asha  | 2      | 370
+Meera | 0      | 0
+John  | 0      | 0
+```
+
+Two details make this work:
+
+- `COUNT(o.order_id)` counts only non-NULL values, so customers without orders get `0`. `COUNT(*)` would wrongly give them `1`, because their row still exists.
+- `SUM` of nothing is `NULL`. `COALESCE(value, 0)` replaces `NULL` with `0`.
+
+## The WHERE clause trap
+
+This is the most common LEFT JOIN bug, even among experienced developers. Suppose you want every customer, plus only their orders above 200:
+
+```sql
+-- Looks right, but behaves like an INNER JOIN
+SELECT c.name, o.order_id, o.amount
+FROM customers c
+LEFT JOIN orders o ON c.customer_id = o.customer_id
+WHERE o.amount > 200;
+```
+
+```output
+name | order_id | amount
+-----+----------+-------
+Asha | 101      | 250
+Ravi | 103      | 560
+```
+
+Meera and John vanished. Their `o.amount` is `NULL`, and `NULL > 200` is not true, so `WHERE` removed them **after** the join. The fix is to move the condition on the right table **into the `ON` clause**:
+
+```sql
+SELECT c.name, o.order_id, o.amount
+FROM customers c
+LEFT JOIN orders o
+  ON c.customer_id = o.customer_id
+ AND o.amount > 200
+ORDER BY c.customer_id;
+```
+
+```output
+name  | order_id | amount
+------+----------+-------
+Asha  | 101      | 250
+Ravi  | 103      | 560
+Meera | NULL     | NULL
+John  | NULL     | NULL
+```
+
+<Warning title="Rule of thumb">
+In a `LEFT JOIN`, conditions on the **right** table usually belong in `ON`. Conditions on the **left** table belong in `WHERE`.
+</Warning>
+
+## LEFT JOIN vs other joins
+
+<JoinDiagramGrid left="A" right="B" />
+
+- **INNER JOIN**: only matching rows.
+- **LEFT JOIN**: all rows from the left table.
+- **RIGHT JOIN**: all rows from the right table. It is a mirror image of LEFT JOIN, and most people rewrite it as a LEFT JOIN with the tables swapped.
+- **FULL OUTER JOIN**: all rows from both tables. (MySQL does not support it directly.)
+
+## Common mistakes
+
+<Mistake title="Filtering the right table in WHERE">
+As shown above, `WHERE right_table.column = ...` silently turns your LEFT JOIN into an INNER JOIN. Move that condition into `ON`, or explicitly allow `NULL` if that is what you mean.
+</Mistake>
+
+<Mistake title="Putting the tables in the wrong order">
+`FROM orders LEFT JOIN customers` keeps all orders, not all customers. Decide which table must keep all its rows and write it first.
+</Mistake>
+
+<Mistake title="Using COUNT(*) after a LEFT JOIN">
+Customers with no orders still produce one row (with NULLs), so `COUNT(*)` reports 1 instead of 0. Count a column from the right table, like `COUNT(o.order_id)`.
+</Mistake>
+
+## Frequently asked questions
+
+### Is LEFT JOIN the same as LEFT OUTER JOIN?
+
+Yes. `OUTER` is optional. `LEFT JOIN` and `LEFT OUTER JOIN` return exactly the same result in every major database.
+
+### Can a LEFT JOIN return more rows than the left table has?
+
+Yes. If a left row matches several rows in the right table, it appears once per match. Our 4 customers produced 5 rows because Asha has two orders.
+
+### What is the difference between LEFT JOIN and RIGHT JOIN?
+
+They are mirror images. A `LEFT JOIN` keeps every row from the table written first; a `RIGHT JOIN` keeps every row from the table written second. Any `RIGHT JOIN` can be rewritten as a `LEFT JOIN` by swapping the table order.
+
+## Practice
+
+<Exercise id="sql-left-join-1">
+
+Write a query that lists **every customer's name and city**, together with the **number of orders** they placed over **100**. Customers with no such orders must still appear with `0`.
+
+<Hint>
+Use `LEFT JOIN` with the amount condition inside `ON` (not `WHERE`), then `GROUP BY` the customer and count a column from `orders`.
+</Hint>
+
+<Solution>
+
+```sql
+SELECT c.name,
+       c.city,
+       COUNT(o.order_id) AS big_orders
+FROM customers c
+LEFT JOIN orders o
+  ON c.customer_id = o.customer_id
+ AND o.amount > 100
+GROUP BY c.customer_id, c.name, c.city
+ORDER BY c.customer_id;
+```
+
+```output
+name  | city    | big_orders
+------+---------+-----------
+Asha  | Mumbai  | 2
+Ravi  | Delhi   | 1
+Meera | Pune    | 0
+John  | Chennai | 0
+```
+
+Grouping by `c.customer_id` as well as the name keeps two different customers who happen to share a name from being merged.
+
+</Solution>
+
+</Exercise>
+
+## Key takeaway
+
+<KeyTakeaway>
+
+- `LEFT JOIN` keeps **every row from the left table** and fills unmatched right-side columns with `NULL`.
+- The table written first is the left table, so order matters.
+- `LEFT JOIN ... WHERE right.id IS NULL` finds rows with no match.
+- Put conditions on the right table in `ON`, not `WHERE`, or you lose the unmatched rows.
+
+</KeyTakeaway>

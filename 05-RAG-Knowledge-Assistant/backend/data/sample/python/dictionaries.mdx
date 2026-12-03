@@ -1,0 +1,276 @@
+---
+title: "Python Dictionaries: Keys, Values, Methods and Real Examples"
+description: "Learn Python dictionaries step by step: create and access key-value pairs, get() with defaults, add, update and delete items, loop with items(), count things, nest dictionaries, merge them, and sort by value."
+navTitle: "Dictionaries"
+updatedAt: "2026-10-23"
+publishedAt: "2026-10-23"
+keywords: ["python dictionary", "python dict methods", "python dict get", "loop through dictionary python", "python count words dictionary", "nested dictionary python", "sort dictionary by value python"]
+relatedLessons: ["python/lists", "python/sets", "python/json", "python/for-loops"]
+relatedLinks:
+  - title: "Python interview: count word frequencies"
+    href: "/interview/python"
+---
+
+A **dictionary** (`dict`) stores data as **key-value pairs**. Instead of finding things by position like a list, you look them up by a meaningful key: a student's details by name, a product's price by its code. Dictionaries are one of the most used tools in all of Python.
+
+## Creating a dictionary
+
+Write `key: value` pairs inside curly braces:
+
+```python
+student = {"name": "Asha", "age": 21, "city": "Pune"}
+print(student["name"], student["age"])
+print(len(student))
+```
+
+```output
+Asha 21
+3
+```
+
+Keys are usually strings, but any immutable value (numbers, tuples) works. Values can be anything, including lists and other dictionaries. Dictionaries remember the order in which keys were added.
+
+## Reading values safely
+
+Square brackets fail if the key does not exist:
+
+```python
+student = {"name": "Asha", "age": 21}
+print(student["email"])
+```
+
+```output
+KeyError: 'email'
+```
+
+`get()` returns `None`, or a default you choose, instead:
+
+```python
+print(student.get("email"))
+print(student.get("email", "not provided"))
+```
+
+```output
+None
+not provided
+```
+
+Use `d[key]` when the key must exist, and `d.get(key, default)` when it might not.
+
+## Adding, changing and removing
+
+Assigning to a key adds it, or replaces its value if it already exists:
+
+```python
+student = {"name": "Asha", "age": 21}
+student["age"] = 22
+student["email"] = "asha@x.com"
+print(student)
+```
+
+```output
+{'name': 'Asha', 'age': 22, 'email': 'asha@x.com'}
+```
+
+```python
+removed = student.pop("email")   # remove and return the value
+del student["age"]               # remove without returning
+print(removed, student)
+```
+
+```output
+asha@x.com {'name': 'Asha'}
+```
+
+## Checking for a key
+
+`in` checks **keys**, not values:
+
+```python
+prices = {"tea": 20, "coffee": 35}
+print("tea" in prices, 20 in prices, 20 in prices.values())
+```
+
+```output
+True False True
+```
+
+## Looping over a dictionary
+
+```python
+prices = {"tea": 20, "coffee": 35, "juice": 50}
+
+for item in prices:             # keys
+    print(item)
+
+for item, price in prices.items():   # key and value
+    print(item, price)
+
+print(list(prices.keys()), list(prices.values()))
+```
+
+```output
+tea
+coffee
+juice
+tea 20
+coffee 35
+juice 50
+['tea', 'coffee', 'juice'] [20, 35, 50]
+```
+
+## Counting with a dictionary
+
+A classic pattern: count how often each word appears.
+
+```python
+sentence = "the cat and the hat and the bat"
+counts = {}
+for word in sentence.split():
+    counts[word] = counts.get(word, 0) + 1
+print(counts)
+```
+
+```output
+{'the': 3, 'cat': 1, 'and': 2, 'hat': 1, 'bat': 1}
+```
+
+`counts.get(word, 0)` returns the current count, or 0 the first time a word is seen. The standard library's `Counter` does this for you:
+
+```python
+from collections import Counter
+print(Counter("the cat and the hat and the bat".split()).most_common(2))
+```
+
+```output
+[('the', 3), ('and', 2)]
+```
+
+## Nested dictionaries
+
+Values can be dictionaries or lists, which is how real data (and [JSON](/python/json)) is usually shaped:
+
+```python
+users = {
+    "asha": {"age": 21, "skills": ["python", "sql"]},
+    "ravi": {"age": 25, "skills": ["java"]},
+}
+
+print(users["asha"]["skills"][1])
+users["ravi"]["skills"].append("python")
+print(users["ravi"])
+```
+
+```output
+sql
+{'age': 25, 'skills': ['java', 'python']}
+```
+
+Read nested access left to right: the `"asha"` entry, then its `"skills"` list, then item 1.
+
+## Merging dictionaries
+
+```python
+defaults = {"theme": "light", "font": 14}
+user = {"font": 16}
+
+settings = defaults | user          # new dict; right side wins (Python 3.9+)
+print(settings)
+
+defaults.update({"theme": "dark"})  # changes defaults in place
+print(defaults)
+```
+
+```output
+{'theme': 'light', 'font': 16}
+{'theme': 'dark', 'font': 14}
+```
+
+## Building and sorting dictionaries
+
+A **dictionary comprehension** builds a dictionary in one line:
+
+```python
+squares = {n: n * n for n in range(1, 5)}
+print(squares)
+```
+
+```output
+{1: 1, 2: 4, 3: 9, 4: 16}
+```
+
+To sort by value, sort the `items()`:
+
+```python
+prices = {"tea": 20, "coffee": 35, "juice": 50}
+by_price = sorted(prices.items(), key=lambda kv: kv[1], reverse=True)
+print(by_price)
+```
+
+```output
+[('juice', 50), ('coffee', 35), ('tea', 20)]
+```
+
+## Common mistakes
+
+<Mistake title="KeyError on a missing key">
+Use `get()` with a default, or check `if key in d:` first.
+</Mistake>
+
+<Mistake title="Using a list as a key">
+`{[1, 2]: "x"}` raises `TypeError: unhashable type: 'list'`. Use a tuple instead.
+</Mistake>
+
+<Mistake title="Changing a dictionary's size while looping over it">
+Adding or deleting keys inside `for key in d:` raises `RuntimeError`. Loop over `list(d)` instead.
+</Mistake>
+
+## Practice
+
+<Exercise id="python-dictionaries-1">
+
+Given a list of orders as `(customer, amount)` tuples, compute each customer's **total spend**, then print the top customer and their total:
+
+```python
+orders = [("Asha", 250), ("Ravi", 560), ("Asha", 120), ("Meera", 90), ("Ravi", 40)]
+```
+
+<Hint>
+Use `totals[name] = totals.get(name, 0) + amount`. Then `max(totals, key=totals.get)` finds the key with the largest value.
+</Hint>
+
+<Solution>
+
+```python
+orders = [("Asha", 250), ("Ravi", 560), ("Asha", 120), ("Meera", 90), ("Ravi", 40)]
+
+totals = {}
+for name, amount in orders:
+    totals[name] = totals.get(name, 0) + amount
+
+print(totals)
+top = max(totals, key=totals.get)
+print(top, totals[top])
+```
+
+```output
+{'Asha': 370, 'Ravi': 600, 'Meera': 90}
+Ravi 600
+```
+
+This "group and total" pattern is the Python version of SQL's `GROUP BY` with `SUM`.
+
+</Solution>
+
+</Exercise>
+
+## Key takeaway
+
+<KeyTakeaway>
+
+- A dictionary maps unique, immutable **keys** to **values**: `{"name": "Asha"}`.
+- Read with `d[key]` (must exist) or `d.get(key, default)` (may not).
+- Assign to add or change; `pop()` / `del` to remove; `in` checks keys.
+- Loop with `.items()`; count with `get(key, 0) + 1` or `Counter`; merge with `|`.
+
+</KeyTakeaway>

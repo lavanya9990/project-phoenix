@@ -1,0 +1,255 @@
+---
+title: "SQL GROUP BY Explained Simply (With Examples)"
+description: "Learn how SQL GROUP BY turns many rows into summary rows. Count, sum, and average per group, group by multiple columns, filter groups with HAVING, and avoid common errors."
+navTitle: "GROUP BY"
+difficulty: beginner
+updatedAt: "2026-10-22"
+publishedAt: "2026-10-22"
+keywords: ["sql group by", "group by example", "group by count", "group by having", "group by multiple columns", "sql aggregate"]
+relatedLessons: ["sql/select", "sql/where", "sql/joins/inner-join", "sql/joins/left-join"]
+relatedLinks:
+  - title: "Practice: SQL GROUP BY exercises"
+    href: "/practice/sql-group-by"
+  - title: "SQL interview questions"
+    href: "/interview/sql"
+---
+
+So far every query has returned one result row for each table row. But many real questions are about **totals**: *How many employees are in each department? What is the average salary per city?*
+
+`GROUP BY` answers exactly these questions. It collects rows that share a value into **groups**, then calculates one summary row per group.
+
+## The example table
+
+| id | name  | department  | salary | city      |
+| -- | ----- | ----------- | ------ | --------- |
+| 1  | Asha  | Sales       | 52000  | Mumbai    |
+| 2  | Ravi  | Engineering | 78000  | Bengaluru |
+| 3  | Meera | Engineering | 81000  | Pune      |
+| 4  | John  | Marketing   | 46000  | Mumbai    |
+| 5  | Priya | Sales       | 61000  | Delhi     |
+
+## First, aggregate functions
+
+`GROUP BY` works together with **aggregate functions**. An aggregate function takes many values and returns a single value:
+
+| Function | Returns |
+| -------- | ------- |
+| `COUNT(*)` | number of rows |
+| `SUM(column)` | total of the values |
+| `AVG(column)` | average of the values |
+| `MIN(column)` | smallest value |
+| `MAX(column)` | largest value |
+
+Without `GROUP BY`, an aggregate treats the whole table as one big group:
+
+```sql
+SELECT COUNT(*) AS employees, AVG(salary) AS avg_salary
+FROM employees;
+```
+
+```output
+employees | avg_salary
+----------+-----------
+5         | 63600
+```
+
+## GROUP BY syntax
+
+```sql
+SELECT group_column, AGGREGATE(other_column)
+FROM table_name
+GROUP BY group_column;
+```
+
+## Count rows per group
+
+How many employees work in each department?
+
+```sql
+SELECT department, COUNT(*) AS employees
+FROM employees
+GROUP BY department;
+```
+
+```output
+department  | employees
+------------+----------
+Engineering | 2
+Marketing   | 1
+Sales       | 2
+```
+
+Here is what the database does:
+
+1. It sorts the five rows into piles, one pile per department: Sales (Asha, Priya), Engineering (Ravi, Meera), Marketing (John).
+2. For each pile it runs `COUNT(*)`.
+3. It returns **one row per pile**.
+
+<Note>
+The order of groups in the result is not guaranteed. If you need a specific order, add `ORDER BY department` (or any other column) at the end.
+</Note>
+
+## Several aggregates at once
+
+You can calculate as many summaries as you like for each group:
+
+```sql
+SELECT department,
+       COUNT(*)    AS employees,
+       SUM(salary) AS total_salary,
+       AVG(salary) AS avg_salary,
+       MAX(salary) AS highest_salary
+FROM employees
+GROUP BY department
+ORDER BY total_salary DESC;
+```
+
+```output
+department  | employees | total_salary | avg_salary | highest_salary
+------------+-----------+--------------+------------+---------------
+Engineering | 2         | 159000       | 79500      | 81000
+Sales       | 2         | 113000       | 56500      | 61000
+Marketing   | 1         | 46000        | 46000      | 46000
+```
+
+## Group by more than one column
+
+When you group by two columns, each **unique combination** becomes a group:
+
+```sql
+SELECT department, city, COUNT(*) AS employees
+FROM employees
+GROUP BY department, city
+ORDER BY department, city;
+```
+
+```output
+department  | city      | employees
+------------+-----------+----------
+Engineering | Bengaluru | 1
+Engineering | Pune      | 1
+Marketing   | Mumbai    | 1
+Sales       | Delhi     | 1
+Sales       | Mumbai    | 1
+```
+
+## Filter rows first with WHERE
+
+`WHERE` runs **before** grouping, so it decides which rows go into the piles at all:
+
+```sql
+SELECT department, COUNT(*) AS high_earners
+FROM employees
+WHERE salary > 55000
+GROUP BY department;
+```
+
+```output
+department  | high_earners
+------------+-------------
+Engineering | 2
+Sales       | 1
+```
+
+Asha (52,000) and John (46,000) were removed before grouping, so Marketing disappears completely and Sales only counts Priya.
+
+## Filter groups with HAVING
+
+What if you want to filter on the *result* of an aggregate, such as "departments with more than one employee"? `WHERE` cannot do this, because when `WHERE` runs, the groups do not exist yet. Use `HAVING`, which runs **after** grouping:
+
+```sql
+SELECT department, COUNT(*) AS employees
+FROM employees
+GROUP BY department
+HAVING COUNT(*) > 1;
+```
+
+```output
+department  | employees
+------------+----------
+Engineering | 2
+Sales       | 2
+```
+
+<Tip title="WHERE vs HAVING in one sentence">
+`WHERE` filters **rows** before they are grouped; `HAVING` filters **groups** after they are calculated.
+</Tip>
+
+## The order SQL runs a grouped query
+
+```sql
+SELECT department, AVG(salary) AS avg_salary  -- 5. pick columns
+FROM employees                                -- 1. take the table
+WHERE city <> 'Delhi'                         -- 2. remove rows
+GROUP BY department                           -- 3. make groups
+HAVING AVG(salary) > 50000                    -- 4. remove groups
+ORDER BY avg_salary DESC;                     -- 6. sort the result
+```
+
+Remembering this order explains most `GROUP BY` errors. For example, it is why you can use the alias `avg_salary` in `ORDER BY` (step 6 comes after `SELECT`) but most databases will not let you use it in `HAVING` (step 4 comes before).
+
+## Common mistakes
+
+<Mistake title="Selecting a column that is not grouped">
+```sql
+SELECT department, name, COUNT(*)
+FROM employees
+GROUP BY department;
+```
+
+Each department group contains several names, so which one should SQL show? PostgreSQL, SQL Server and Oracle reject this query. Older MySQL settings allow it but return an arbitrary name, which is worse. **Every column in `SELECT` must either be in `GROUP BY` or be inside an aggregate function.**
+</Mistake>
+
+<Mistake title="Using WHERE with an aggregate">
+`WHERE COUNT(*) > 1` is an error. Aggregates belong in `HAVING`.
+</Mistake>
+
+<Mistake title="Expecting COUNT(column) to count NULLs">
+`COUNT(*)` counts rows. `COUNT(salary)` counts only rows where `salary` is **not** NULL. They can give different answers.
+</Mistake>
+
+## Practice
+
+<Exercise id="sql-group-by-1">
+
+Write a query that shows each **city** with the **number of employees** and the **average salary**, but only for cities that have **at least two** employees.
+
+<Hint>
+Group by `city`, calculate `COUNT(*)` and `AVG(salary)`, then use `HAVING` to keep groups with a count of 2 or more.
+</Hint>
+
+<Solution>
+
+```sql
+SELECT city,
+       COUNT(*)    AS employees,
+       AVG(salary) AS avg_salary
+FROM employees
+GROUP BY city
+HAVING COUNT(*) >= 2;
+```
+
+```output
+city   | employees | avg_salary
+-------+-----------+-----------
+Mumbai | 2         | 49000
+```
+
+Only Mumbai has two employees (Asha and John), and their average salary is (52,000 + 46,000) / 2 = 49,000.
+
+</Solution>
+
+</Exercise>
+
+## Key takeaway
+
+<KeyTakeaway>
+
+- `GROUP BY` collects rows with the same value into groups and returns **one row per group**.
+- Use it with aggregate functions: `COUNT`, `SUM`, `AVG`, `MIN`, `MAX`.
+- Every selected column must be grouped or aggregated.
+- `WHERE` filters rows before grouping; `HAVING` filters groups after.
+
+</KeyTakeaway>
+
+Next, learn how to combine data from two tables with [INNER JOIN](/sql/joins/inner-join).

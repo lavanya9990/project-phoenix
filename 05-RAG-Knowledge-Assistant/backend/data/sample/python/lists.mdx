@@ -1,0 +1,328 @@
+---
+title: "Python Lists: Create, Access, Change and Loop (Beginner Guide)"
+description: "Everything a beginner needs to know about Python lists: creating lists, indexing and slicing, adding and removing items, sorting, looping, and the most common list mistakes."
+navTitle: "Lists"
+difficulty: beginner
+updatedAt: "2026-10-22"
+publishedAt: "2026-10-22"
+keywords: ["python lists", "python list methods", "python append", "python list slicing", "python list index", "python sort list", "python list tutorial"]
+relatedLessons: ["python/loops", "python/data-types", "python/functions", "python/variables"]
+relatedLinks:
+  - title: "Practice: Python lists exercises"
+    href: "/practice/python-lists"
+---
+
+A **list** stores many values in a single variable, in order. A shopping list, the scores in a game, the names of students in a class: whenever you have *several* of something, a list is usually the first tool to reach for.
+
+## Creating a list
+
+Write the items inside square brackets, separated by commas:
+
+```python
+fruits = ["apple", "banana", "cherry"]
+scores = [88, 92, 79, 95]
+empty = []
+
+print(fruits)
+print(len(scores))
+```
+
+```output
+['apple', 'banana', 'cherry']
+4
+```
+
+`len()` tells you how many items a list has. A list can hold any type of value, and even a mix, though in practice most lists hold one kind of thing.
+
+## Accessing items by index
+
+Each item has a position number called an **index**. Python counts from **0**, so the first item is at index `0`:
+
+| Index | 0 | 1 | 2 |
+| ----- | - | - | - |
+| Item | `"apple"` | `"banana"` | `"cherry"` |
+| Negative index | -3 | -2 | -1 |
+
+```python
+fruits = ["apple", "banana", "cherry"]
+
+print(fruits[0])
+print(fruits[2])
+print(fruits[-1])   # negative indexes count from the end
+```
+
+```output
+apple
+cherry
+cherry
+```
+
+`-1` is a handy way to get the last item without knowing the list's length.
+
+## Slicing: get part of a list
+
+A **slice** returns a new list with a range of items. The syntax is `list[start:stop]`, and the `stop` index is **not included**:
+
+```python
+numbers = [10, 20, 30, 40, 50, 60]
+
+print(numbers[1:4])   # items at index 1, 2, 3
+print(numbers[:3])    # from the start up to index 3
+print(numbers[3:])    # from index 3 to the end
+print(numbers[::2])   # every second item
+print(numbers[::-1])  # reversed copy
+```
+
+```output
+[20, 30, 40]
+[10, 20, 30]
+[40, 50, 60]
+[10, 30, 50]
+[60, 50, 40, 30, 20, 10]
+```
+
+## Changing items
+
+Lists are **mutable**, which means you can change them after creating them:
+
+```python
+colors = ["red", "green", "blue"]
+colors[1] = "yellow"
+print(colors)
+```
+
+```output
+['red', 'yellow', 'blue']
+```
+
+## Adding items
+
+```python
+tasks = ["email"]
+
+tasks.append("meeting")          # add to the end
+tasks.insert(0, "coffee")        # add at a position
+tasks.extend(["report", "gym"])  # add several items
+
+print(tasks)
+```
+
+```output
+['coffee', 'email', 'meeting', 'report', 'gym']
+```
+
+## Removing items
+
+```python
+tasks = ["coffee", "email", "meeting", "report", "gym"]
+
+tasks.remove("email")    # remove the first matching value
+last = tasks.pop()       # remove and return the last item
+first = tasks.pop(0)     # remove and return the item at index 0
+
+print(tasks)
+print(last, first)
+```
+
+```output
+['meeting', 'report']
+gym coffee
+```
+
+<Note>
+`remove()` raises a `ValueError` if the value is not in the list, and `pop()` raises an `IndexError` on an empty list. Check first with `if "email" in tasks:` when you are not sure.
+</Note>
+
+## Useful list operations
+
+```python
+scores = [88, 92, 79, 95, 92]
+
+print(92 in scores)        # is a value present?
+print(scores.count(92))    # how many times?
+print(scores.index(79))    # where is it first?
+print(min(scores), max(scores), sum(scores))
+```
+
+```output
+True
+2
+2
+79 95 446
+```
+
+## Sorting
+
+`sort()` sorts the list **in place** (it changes the original). `sorted()` returns a **new** sorted list and leaves the original alone:
+
+```python
+scores = [88, 92, 79, 95]
+
+ranked = sorted(scores, reverse=True)
+print(ranked)
+print(scores)
+
+scores.sort()
+print(scores)
+```
+
+```output
+[95, 92, 88, 79]
+[88, 92, 79, 95]
+[79, 88, 92, 95]
+```
+
+<InArticleAd />
+
+## Looping through a list
+
+The most common thing to do with a list is to go through it item by item with a `for` loop:
+
+```python
+fruits = ["apple", "banana", "cherry"]
+
+for fruit in fruits:
+    print(f"I like {fruit}")
+```
+
+```output
+I like apple
+I like banana
+I like cherry
+```
+
+If you also need the position, use `enumerate()`:
+
+```python
+for position, fruit in enumerate(fruits, start=1):
+    print(position, fruit)
+```
+
+```output
+1 apple
+2 banana
+3 cherry
+```
+
+Loops are explained fully in the [Loops](/python/loops) lesson.
+
+## Building a new list from an old one
+
+A common pattern is to start with an empty list and `append` to it inside a loop:
+
+```python
+prices = [100, 250, 80]
+with_tax = []
+
+for price in prices:
+    with_tax.append(round(price * 1.18, 2))
+
+print(with_tax)
+```
+
+```output
+[118.0, 295.0, 94.4]
+```
+
+`round(..., 2)` keeps two decimal places. Without it, `80 * 1.18` would print as `94.39999999999999` because of how decimals are stored in binary (see [Data Types](/python/data-types)).
+
+Python also has a shorter syntax for this called a **list comprehension**: `with_tax = [round(price * 1.18, 2) for price in prices]`. You will meet comprehensions properly later in the course.
+
+## Common mistakes
+
+<Mistake title="Index out of range">
+```python
+fruits = ["apple", "banana", "cherry"]
+print(fruits[3])
+```
+
+The list has 3 items, so the valid indexes are `0`, `1` and `2`. Index `3` raises `IndexError: list index out of range`. The last index is always `len(list) - 1`.
+</Mistake>
+
+<Mistake title="Assigning the result of sort()">
+```python
+numbers = [3, 1, 2]
+numbers = numbers.sort()
+print(numbers)   # None
+```
+
+`sort()` changes the list in place and returns `None`, so you just replaced your list with `None`. Either call `numbers.sort()` on its own line, or use `numbers = sorted(numbers)`.
+</Mistake>
+
+<Mistake title="Copying a list with =">
+```python
+a = [1, 2, 3]
+b = a
+b.append(4)
+print(a)   # [1, 2, 3, 4]
+```
+
+`b = a` does not copy the list; both names point to the **same** list. Use `b = a.copy()` (or `b = a[:]`) to get an independent copy.
+</Mistake>
+
+<Mistake title="Changing a list while looping over it">
+Removing items from a list inside a `for` loop over that same list skips items in confusing ways. Loop over a copy (`for x in items[:]`) or build a new list instead.
+</Mistake>
+
+## Practice
+
+<Exercise id="python-lists-1">
+
+You are given a list of exam scores:
+
+```python
+scores = [72, 95, 58, 88, 64, 91]
+```
+
+Write a program that:
+
+1. Prints the **highest** and **lowest** score.
+2. Prints the **average** score rounded to 1 decimal place.
+3. Creates a new list `passed` containing only scores of **60 or more**, and prints it.
+
+<Hint>
+Use `max()`, `min()`, and `sum(scores) / len(scores)`. For step 3, start with `passed = []` and use a `for` loop with an `if` inside it.
+</Hint>
+
+<Solution>
+
+```python
+scores = [72, 95, 58, 88, 64, 91]
+
+print("Highest:", max(scores))
+print("Lowest:", min(scores))
+
+average = sum(scores) / len(scores)
+print("Average:", round(average, 1))
+
+passed = []
+for score in scores:
+    if score >= 60:
+        passed.append(score)
+
+print("Passed:", passed)
+```
+
+```output
+Highest: 95
+Lowest: 58
+Average: 78.0
+Passed: [72, 95, 88, 64, 91]
+```
+
+The six scores add up to 468, and 468 ÷ 6 = 78.0.
+
+</Solution>
+
+</Exercise>
+
+## Key takeaway
+
+<KeyTakeaway>
+
+- A list is an **ordered, changeable** collection written with square brackets: `[1, 2, 3]`.
+- Indexes start at `0`; `-1` is the last item. Slices `[start:stop]` exclude `stop`.
+- Add with `append()`, `insert()`, `extend()`; remove with `remove()` and `pop()`.
+- `sort()` changes the list and returns `None`; `sorted()` returns a new list.
+
+</KeyTakeaway>

@@ -1,0 +1,214 @@
+---
+title: "SQL HAVING Clause: Filter Groups After GROUP BY"
+description: "Learn how SQL HAVING filters grouped results, how it differs from WHERE, how to combine both in one query, and how to filter on COUNT, SUM, AVG, MIN and MAX."
+navTitle: "HAVING"
+updatedAt: "2026-10-23"
+publishedAt: "2026-10-23"
+keywords: ["sql having", "having vs where", "having count", "group by having", "sql filter groups", "having sum"]
+relatedLessons: ["sql/group-by", "sql/where", "sql/aggregate-functions", "sql/count"]
+relatedLinks:
+  - title: "Practice: SQL GROUP BY exercises"
+    href: "/practice/sql-group-by"
+---
+
+[GROUP BY](/sql/group-by) turns rows into groups. But what if you only want *some* groups: departments with more than one person, customers who ordered more than once, categories worth over 50,000? `WHERE` cannot help, because it runs before the groups exist. That is the job of `HAVING`.
+
+## The example table
+
+| id | name  | department  | salary | city      |
+| -- | ----- | ----------- | ------ | --------- |
+| 1  | Asha  | Sales       | 52000  | Mumbai    |
+| 2  | Ravi  | Engineering | 78000  | Bengaluru |
+| 3  | Meera | Engineering | 81000  | Pune      |
+| 4  | John  | Marketing   | 46000  | Mumbai    |
+| 5  | Priya | Sales       | 61000  | Delhi     |
+
+## Syntax
+
+```sql
+SELECT column, AGGREGATE(column)
+FROM table_name
+WHERE row_condition
+GROUP BY column
+HAVING group_condition
+ORDER BY ...;
+```
+
+`HAVING` comes right after `GROUP BY`, and its condition usually contains an aggregate function.
+
+## Filter on a count
+
+Departments with at least two employees:
+
+```sql
+SELECT department, COUNT(*) AS employees
+FROM employees
+GROUP BY department
+HAVING COUNT(*) >= 2;
+```
+
+```output
+department  | employees
+------------+----------
+Engineering | 2
+Sales       | 2
+```
+
+Marketing was grouped like the others, then removed by `HAVING` because its count is 1.
+
+## Filter on an average
+
+Departments whose average salary is above 60,000:
+
+```sql
+SELECT department, AVG(salary) AS avg_salary
+FROM employees
+GROUP BY department
+HAVING AVG(salary) > 60000;
+```
+
+```output
+department  | avg_salary
+------------+-----------
+Engineering | 79500
+```
+
+## WHERE and HAVING together
+
+They filter at different moments, and you can use both:
+
+```sql
+SELECT department,
+       COUNT(*)    AS people,
+       SUM(salary) AS payroll
+FROM employees
+WHERE city <> 'Delhi'          -- 1. remove rows
+GROUP BY department            -- 2. form groups
+HAVING SUM(salary) > 50000     -- 3. remove groups
+ORDER BY payroll DESC;
+```
+
+```output
+department  | people | payroll
+------------+--------+--------
+Engineering | 2      | 159000
+Sales       | 1      | 52000
+```
+
+Step by step:
+
+1. `WHERE` removes Priya (Delhi) **before** grouping, so Sales contains only Asha.
+2. Groups are formed: Engineering 159,000, Sales 52,000, Marketing 46,000.
+3. `HAVING` removes Marketing, because 46,000 is not above 50,000.
+
+| | `WHERE` | `HAVING` |
+| - | ------- | -------- |
+| Filters | individual rows | groups |
+| Runs | before `GROUP BY` | after `GROUP BY` |
+| Can use aggregates? | no | yes |
+
+<Tip>
+If a condition does not involve an aggregate (like `city <> 'Delhi'`), put it in `WHERE`. Filtering rows early means less work for the grouping step, and the query is easier to read.
+</Tip>
+
+## Several conditions in HAVING
+
+Combine conditions with `AND` and `OR`, just like in `WHERE`:
+
+```sql
+SELECT city, COUNT(*) AS people, AVG(salary) AS avg_salary
+FROM employees
+GROUP BY city
+HAVING COUNT(*) = 1 AND AVG(salary) > 60000
+ORDER BY city;
+```
+
+```output
+city      | people | avg_salary
+----------+--------+-----------
+Bengaluru | 1      | 78000
+Delhi     | 1      | 61000
+Pune      | 1      | 81000
+```
+
+## A real-world example: repeat customers
+
+Customers who placed more than one order, with their total spend:
+
+```sql
+SELECT customer_id,
+       COUNT(*)    AS orders,
+       SUM(amount) AS total
+FROM orders
+GROUP BY customer_id
+HAVING COUNT(*) > 1;
+```
+
+```output
+customer_id | orders | total
+------------+--------+------
+1           | 2      | 370
+```
+
+## Using aliases in HAVING
+
+Standard SQL evaluates `HAVING` before `SELECT`, so an alias like `employees` is not available yet. PostgreSQL and SQL Server require the full expression (`HAVING COUNT(*) >= 2`). MySQL and SQLite accept the alias (`HAVING employees >= 2`). Repeating the expression works everywhere.
+
+## Common mistakes
+
+<Mistake title="Using an aggregate in WHERE">
+`WHERE COUNT(*) > 1` is an error: aggregates do not exist yet when `WHERE` runs. Move the condition to `HAVING`.
+</Mistake>
+
+<Mistake title="Putting row filters in HAVING">
+`HAVING department = 'Sales'` works in many databases but filters after doing the work of grouping everything. Use `WHERE department = 'Sales'`.
+</Mistake>
+
+<Mistake title="HAVING without GROUP BY">
+`HAVING` without `GROUP BY` treats the whole table as one group. It is legal, but rarely what beginners intend.
+</Mistake>
+
+## Practice
+
+<Exercise id="sql-having-1">
+
+Using `products (name, category, price, stock)`, find the categories whose **most expensive product costs more than 5,000**. Show the category, the number of products, and the top price, highest first.
+
+<Hint>
+Group by category, select `COUNT(*)` and `MAX(price)`, and filter with `HAVING MAX(price) > 5000`.
+</Hint>
+
+<Solution>
+
+```sql
+SELECT category,
+       COUNT(*)   AS products,
+       MAX(price) AS top_price
+FROM products
+GROUP BY category
+HAVING MAX(price) > 5000
+ORDER BY top_price DESC;
+```
+
+```output
+category    | products | top_price
+------------+----------+----------
+Electronics | 3        | 55000
+Furniture   | 2        | 7000
+```
+
+Stationery's only product costs 60, so the whole category is filtered out.
+
+</Solution>
+
+</Exercise>
+
+## Key takeaway
+
+<KeyTakeaway>
+
+- `HAVING` filters **groups** after `GROUP BY`; `WHERE` filters **rows** before it.
+- Conditions with aggregates (`COUNT`, `SUM`, `AVG`, …) belong in `HAVING`.
+- Use both together: `WHERE` to choose rows, `HAVING` to choose groups.
+
+</KeyTakeaway>

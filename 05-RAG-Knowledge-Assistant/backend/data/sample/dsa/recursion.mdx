@@ -1,0 +1,231 @@
+---
+title: "Recursion for DSA: Base Cases, Call Stack and Memoization"
+description: "Understand recursion for data structures and algorithms: base and recursive cases, how the call stack works, recursion trees, the cost of naive Fibonacci, and memoization with lru_cache."
+navTitle: "Recursion"
+difficulty: beginner
+updatedAt: "2026-10-24"
+publishedAt: "2026-10-24"
+keywords: ["recursion", "recursion in python", "base case", "call stack", "recursion tree", "memoization", "lru_cache", "fibonacci recursion"]
+relatedLessons: ["dsa/space-complexity", "dsa/backtracking", "dsa/dynamic-programming", "python/functions"]
+---
+
+A **recursive** function solves a problem by calling itself on a **smaller** version of the same problem. Trees, graphs, sorting algorithms and dynamic programming all lean on recursion, so it is worth getting comfortable with now.
+
+Every recursive function has two parts:
+
+1. a **base case**: an input small enough to answer directly, with no further calls;
+2. a **recursive case**: break the problem into a smaller one, call yourself, and combine the result.
+
+## A first example: factorial
+
+`5!` (five factorial) is 5 × 4 × 3 × 2 × 1. Notice that `5! = 5 × 4!`: the problem contains a smaller copy of itself.
+
+```python
+def factorial(n):
+    if n <= 1:              # base case
+        return 1
+    return n * factorial(n - 1)   # recursive case: a smaller problem
+
+print(factorial(5))
+print(factorial(10))
+```
+
+```output
+120
+3628800
+```
+
+## What happens on the call stack
+
+Each call pauses while it waits for the call below it. Printing as calls start and finish shows the stack growing and then unwinding:
+
+```python
+def factorial(n, depth=0):
+    pad = "  " * depth
+    print(f"{pad}factorial({n}) called")
+    if n <= 1:
+        result = 1
+    else:
+        result = n * factorial(n - 1, depth + 1)
+    print(f"{pad}factorial({n}) returns {result}")
+    return result
+
+factorial(4)
+```
+
+```output
+factorial(4) called
+  factorial(3) called
+    factorial(2) called
+      factorial(1) called
+      factorial(1) returns 1
+    factorial(2) returns 2
+  factorial(3) returns 6
+factorial(4) returns 24
+```
+
+The deepest call returns first, and each waiting call finishes its multiplication on the way back up. Four levels deep means four frames on the stack: recursion depth n costs **O(n) space**.
+
+## Thinking recursively: trust the smaller call
+
+The trick is to **assume the recursive call already works** for the smaller input, and only ask "how do I use its answer?". Summing a list:
+
+```python
+def list_sum(items):
+    if not items:                 # base case: empty list
+        return 0
+    return items[0] + list_sum(items[1:])
+
+print(list_sum([2, 4, 6, 8]))
+```
+
+```output
+20
+```
+
+"The sum is the first item plus the sum of the rest." You do not need to trace every call to believe it.
+
+<Note>
+`items[1:]` copies the list on every call, which makes this version O(n²) time. Passing an index instead (`list_sum(items, i + 1)`) avoids the copies. Simple versions are fine for learning; watch for hidden copies in real code.
+</Note>
+
+## When recursion branches: Fibonacci
+
+Each Fibonacci number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, … The direct recursive version calls itself **twice**:
+
+```python
+calls = 0
+
+def fib(n):
+    global calls
+    calls += 1
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+for n in [10, 20, 25]:
+    calls = 0
+    value = fib(n)
+    print(f"fib({n}) = {value} using {calls} calls")
+```
+
+```output
+fib(10) = 55 using 177 calls
+fib(20) = 6765 using 21891 calls
+fib(25) = 75025 using 242785 calls
+```
+
+The calls form a **recursion tree** that roughly doubles in size with each level, so the time is **O(2ⁿ)**. Most of the work is repeated: `fib(20)` computes `fib(18)` twice, `fib(17)` three times, and so on.
+
+## Memoization: remember answers
+
+**Memoization** stores each result the first time it is computed and reuses it afterwards. Python's `functools.lru_cache` does it for you:
+
+```python
+from functools import lru_cache
+
+calls = 0
+
+@lru_cache(maxsize=None)
+def fib(n):
+    global calls
+    calls += 1
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+print(fib(25), "using", calls, "calls")
+print(fib(90))
+```
+
+```output
+75025 using 26 calls
+2880067194370816120
+```
+
+Each value from 0 to n is now computed once, so the time drops from O(2ⁿ) to **O(n)**. This idea is the start of [dynamic programming](/dsa/dynamic-programming).
+
+## Recursion or a loop?
+
+Anything recursive can be written with a loop (and an explicit stack if needed). Choose recursion when the problem is naturally recursive (trees, nested structures, divide and conquer, backtracking); choose a loop for simple counting, where it avoids stack overhead and Python's recursion limit (1000 by default).
+
+## Common mistakes
+
+<Mistake title="No base case, or one that is never reached">
+```python
+def countdown(n):
+    print(n)
+    countdown(n - 1)    # never stops
+```
+
+Without a base case, the function calls itself until Python raises `RecursionError: maximum recursion depth exceeded`. Every path must eventually hit a base case.
+</Mistake>
+
+<Mistake title="Not making the problem smaller">
+A recursive call must move toward the base case. Calling `f(n)` from inside `f(n)`, or `f(n + 1)` when the base case is `n == 0`, never ends.
+</Mistake>
+
+<Mistake title="Forgetting to return the recursive result">
+```python
+def list_sum(items):
+    if not items:
+        return 0
+    items[0] + list_sum(items[1:])   # missing return
+```
+
+The value is calculated and thrown away, so the function returns `None`. Write `return items[0] + list_sum(items[1:])`.
+</Mistake>
+
+## Practice
+
+<Exercise id="dsa-recursion-1">
+
+Write a recursive function `power(base, exp)` that computes `base ** exp` for a whole number `exp ≥ 0`, using the fact that `x⁸ = (x⁴)²`. It should make O(log exp) calls, not O(exp).
+
+<Hint>
+If `exp` is even, compute `half = power(base, exp // 2)` once and return `half * half`. If it is odd, return `base * power(base, exp - 1)`. The base case is `exp == 0`.
+</Hint>
+
+<Solution>
+
+```python
+calls = 0
+
+def power(base, exp):
+    global calls
+    calls += 1
+    if exp == 0:
+        return 1
+    if exp % 2 == 0:
+        half = power(base, exp // 2)
+        return half * half
+    return base * power(base, exp - 1)
+
+print(power(2, 10), power(3, 5))
+calls = 0
+print(power(2, 1000) == 2 ** 1000, "in", calls, "calls")
+```
+
+```output
+1024 243
+True in 16 calls
+```
+
+Each even step halves the exponent, and an odd step is always followed by an even one, so the number of calls grows with log exp. This is called **fast exponentiation**.
+
+</Solution>
+
+</Exercise>
+
+## Key takeaway
+
+<KeyTakeaway>
+
+- A recursive function needs a **base case** and a recursive case that makes the problem **smaller**.
+- Each pending call sits on the call stack: depth d costs O(d) space.
+- Branching recursion (like naive Fibonacci) can be exponential, O(2ⁿ).
+- **Memoization** stores results so each subproblem is solved once.
+
+</KeyTakeaway>
+
+Next, the most used data structure of all: [Arrays and Dynamic Arrays](/dsa/arrays).

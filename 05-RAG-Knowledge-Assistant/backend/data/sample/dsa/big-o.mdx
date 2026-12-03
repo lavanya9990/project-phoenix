@@ -1,0 +1,211 @@
+---
+title: "Big O Notation Explained Simply (With Python Examples)"
+description: "Learn Big O notation for beginners: what O(1), O(log n), O(n), O(n log n) and O(n²) mean, how to compare them, and the rules for simplifying Big O expressions."
+navTitle: "Big O Notation"
+difficulty: beginner
+updatedAt: "2026-10-24"
+publishedAt: "2026-10-24"
+keywords: ["big o notation", "big o explained", "time complexity", "o(n)", "o(log n)", "o(n^2)", "big o cheat sheet", "algorithm complexity"]
+relatedLessons: ["dsa/time-complexity", "dsa/space-complexity", "dsa/introduction"]
+---
+
+**Big O notation** describes how the work an algorithm does **grows** as its input grows. It does not measure seconds, which depend on the computer. It answers a simpler, more useful question: *if the input gets 10 times bigger, roughly how much more work is there?*
+
+We write the input size as **n**: the number of items in a list, characters in a string, nodes in a graph.
+
+## The common growth rates
+
+| Big O | Name | Example |
+| ----- | ---- | ------- |
+| O(1) | constant | read `items[5]`, look up a key in a dict |
+| O(log n) | logarithmic | [binary search](/dsa/binary-search) in a sorted list |
+| O(n) | linear | find the maximum of a list |
+| O(n log n) | linearithmic | [merge sort](/dsa/merge-sort), Python's `sorted()` |
+| O(n²) | quadratic | compare every pair of items |
+| O(2ⁿ) | exponential | try every subset of the items |
+
+Here is how many steps each one means for a few input sizes:
+
+```python
+import math
+
+print(f"{'n':>6} {'log n':>6} {'n log n':>8} {'n^2':>10} {'2^n':>22}")
+for n in [10, 20, 30, 1000]:
+    two_n = 2 ** n if n <= 64 else "too big to write"
+    print(f"{n:>6} {round(math.log2(n)):>6} {round(n * math.log2(n)):>8} {n * n:>10} {two_n:>22}")
+```
+
+```output
+     n  log n  n log n        n^2                    2^n
+    10      3       33        100                   1024
+    20      4       86        400                1048576
+    30      5      147        900             1073741824
+  1000     10     9966    1000000       too big to write
+```
+
+At n = 1000, a logarithmic algorithm needs about 10 steps and a quadratic one a million. An exponential one needs a number with 302 digits, far more than any computer could ever finish.
+
+## Seeing the difference
+
+Each function below counts its own steps instead of timing them, so the result is the same on every machine:
+
+```python
+def constant(items):
+    return 1                      # one step, whatever the size
+
+def linear(items):
+    steps = 0
+    for _ in items:
+        steps += 1
+    return steps
+
+def quadratic(items):
+    steps = 0
+    for _ in items:
+        for _ in items:
+            steps += 1
+    return steps
+
+def logarithmic(items):
+    steps, size = 0, len(items)
+    while size > 1:               # halve the problem each time
+        size //= 2
+        steps += 1
+    return steps
+
+for n in [8, 64, 512]:
+    data = list(range(n))
+    print(n, constant(data), logarithmic(data), linear(data), quadratic(data))
+```
+
+```output
+8 1 3 8 64
+64 1 6 64 4096
+512 1 9 512 262144
+```
+
+Multiplying n by 8 adds 3 steps to the logarithmic function, multiplies the linear one by 8, and multiplies the quadratic one by 64.
+
+## Simplifying Big O
+
+Big O keeps only what matters for **large** n. Two rules do most of the work.
+
+**1. Drop constants.** A loop that does 3 steps per item is O(3n), which we write as **O(n)**. Doubling n still doubles the work; the 3 does not change the shape.
+
+**2. Keep only the biggest term.** O(n² + n + 100) becomes **O(n²)**. When n is a million, n² is a trillion and the `+ n` is a rounding error:
+
+```python
+n = 1_000_000
+print(n * n)
+print(n * n + n + 100)
+print(f"{(n + 100) / (n * n + n + 100):.10%} of the total comes from n + 100")
+```
+
+```output
+1000000000000
+1000001000100
+0.0001000099% of the total comes from n + 100
+```
+
+Different inputs keep different letters: looping over a list of size **n** and then a list of size **m** is O(n + m), not O(n).
+
+## Best, average and worst case
+
+The same algorithm can take different amounts of work on different inputs. Searching a list for a value:
+
+- **best case**: it is the first item, O(1);
+- **worst case**: it is the last item or missing, O(n);
+- **average case**: about halfway, n/2 steps, which is still O(n).
+
+Unless someone says otherwise, Big O normally means the **worst case**: a guarantee that the algorithm never does worse.
+
+<Note>
+Formally, Big O is an **upper bound**. You may also meet **Big Omega** (Ω, a lower bound) and **Big Theta** (Θ, a tight bound). In interviews and everyday work, people say "Big O" and mean the tight worst-case growth, as this course does.
+</Note>
+
+## Common mistakes
+
+<Mistake title="Treating Big O as a speed in seconds">
+An O(n) algorithm can be slower than an O(n²) one for small inputs if its steps are expensive. Big O tells you which one wins **as n grows**, not which is faster on 10 items.
+</Mistake>
+
+<Mistake title="Counting nested loops as O(n²) automatically">
+Two nested loops are O(n²) only if both run about n times. An inner loop that always runs 5 times makes the whole thing O(5n) = O(n). Look at how many times each loop really runs.
+</Mistake>
+
+<Mistake title="Forgetting the cost of built-in operations">
+`x in my_list`, `my_list.index(x)` and `my_list.insert(0, x)` each loop over the list internally, so they are O(n). Putting one inside a loop quietly makes the whole thing O(n²).
+</Mistake>
+
+## Practice
+
+<Exercise id="dsa-big-o-1">
+
+Give the Big O of each function in terms of the length n of `items`:
+
+```python
+def a(items):
+    return items[0] + items[-1]
+
+def b(items):
+    total = 0
+    for x in items:
+        total += x
+    for x in items:
+        total -= 1
+    return total
+
+def c(items):
+    pairs = 0
+    for i in range(len(items)):
+        for j in range(i + 1, len(items)):
+            pairs += 1
+    return pairs
+```
+
+<Hint>
+For `c`, count the pairs: the inner loop runs n−1 times, then n−2, then n−3… The sum of 1 + 2 + … + (n−1) is n(n−1)/2.
+</Hint>
+
+<Solution>
+
+- `a` is **O(1)**: two index reads, whatever the length.
+- `b` is **O(n)**: two separate loops is O(2n), and constants are dropped.
+- `c` is **O(n²)**: it does n(n−1)/2 steps. Dropping the constant ½ and the smaller term leaves n².
+
+You can check `c` by counting:
+
+```python
+def c(items):
+    pairs = 0
+    for i in range(len(items)):
+        for j in range(i + 1, len(items)):
+            pairs += 1
+    return pairs
+
+for n in [10, 100, 1000]:
+    print(n, c(range(n)), n * (n - 1) // 2)
+```
+
+```output
+10 45 45
+100 4950 4950
+1000 499500 499500
+```
+
+</Solution>
+
+</Exercise>
+
+## Key takeaway
+
+<KeyTakeaway>
+
+- Big O describes how work **grows** with input size n, not how many seconds it takes.
+- From fastest to slowest growth: O(1), O(log n), O(n), O(n log n), O(n²), O(2ⁿ).
+- Drop constants and keep only the largest term: O(3n² + 5n) is O(n²).
+- Big O usually means the **worst case**.
+
+</KeyTakeaway>
+
+Next, apply these rules to real code in [Analysing Time Complexity](/dsa/time-complexity).
