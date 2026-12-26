@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-20b"
     tavily_api_key: str = ""
     database_url: str = "sqlite:///./phoenix_research.db"
     frontend_url: str = "http://localhost:3000"

@@ -4,6 +4,9 @@ from app.config import get_settings
 from app.schemas import Source
 
 
+MAX_SNIPPET_CHARS = 700  # keeps all sources inside the free plan's per-minute token limit
+
+
 class SearchService:
     def __init__(self) -> None:
         self.client = TavilyClient(api_key=get_settings().tavily_api_key)
@@ -19,7 +22,7 @@ class SearchService:
             Source(
                 title=item.get("title") or item["url"],
                 url=item["url"],
-                snippet=item.get("content", ""),
+                snippet=item.get("content", "")[:MAX_SNIPPET_CHARS],
                 research_question=question,
             )
             for item in response.get("results", [])

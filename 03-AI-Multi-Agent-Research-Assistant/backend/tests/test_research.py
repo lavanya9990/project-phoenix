@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from app.agents import fact_checker
@@ -10,6 +12,7 @@ from app.schemas import (
     ResearchPlan,
     Source,
 )
+from app.services.llm_service import LLMService
 
 SOURCE = Source(
     title="Clinic automation study",
@@ -122,3 +125,38 @@ def test_fact_checker_drops_invented_urls(monkeypatch, settings) -> None:
     result = fact_checker.run(ANALYSIS, [SOURCE])
 
     assert result.claims[0].source_urls == [SOURCE.url]
+
+
+class FakeCompletions:
+    """Stands in for Groq: returns the given answers one by one and records each call."""
+
+    def __init__(self, answers: list[str]) -> None:
+        self.answers = answers
+        self.calls: list[dict] = []
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        message = SimpleNamespace(content=self.answers.pop(0))
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+
+def make_llm(answers: list[str]) -> tuple[LLMService, FakeCompletions]:
+    completions = FakeCompletions(answers)
+    llm = LLMService.__new__(LLMService)
+    llm.client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    llm.model = "openai/gpt-oss-20b"
+    return llm, completions
+
+
+def test_broken_answer_is_retried_once() -> None:
+    llm, completions = make_llm(['{"claims": [', '{"claims": []}'])
+    assert llm.structured("s", "p", FactCheck).claims == []
+    assert len(completions.calls) == 2
+    assert completions.calls[0]["reasoning_effort"] == "low"
+
+
+def test_two_broken_answers_give_a_clear_error() -> None:
+    llm, completions = make_llm(["not json", '{"wrong": 1}'])
+    with pytest.raises(RuntimeError, match="invalid structured output for FactCheck"):
+        llm.structured("s", "p", FactCheck)
+    assert len(completions.calls) == 2
